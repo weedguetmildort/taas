@@ -1,6 +1,6 @@
 <?php
 /**
- * Limit non-admin access to the application cycle's current stage
+ * Limit non-admin access to the application cycle's independently open stages
  *
  * @package TAAS_Core
  */
@@ -141,7 +141,7 @@ class TAAS_Stage_Gate {
 
 		// Someone with several roles may continue if any one of their stages is active
 		foreach ( $user['roles'] as $role ) {
-			if ( null !== $stage && ( self::ROLE_STAGES[ $role ] ?? null ) === $stage ) {
+			if ( isset( self::ROLE_STAGES[ $role ] ) && $cycle?->is_stage_active( self::ROLE_STAGES[ $role ] ) ) {
 				return null;
 			}
 		}
