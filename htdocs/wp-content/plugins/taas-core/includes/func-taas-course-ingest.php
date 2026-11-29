@@ -111,7 +111,7 @@ function taas_table_fields( string $table ): array {
 		throw new RuntimeException( 'Could not read fields for ' . esc_html( $table ) . ': ' . esc_html( $wpdb->last_error ) );
 	}
 
-	// Uses each row's 'Field' value as the key
+	// Uses each row's 'Field' value as the key with the rows as their values
 	return array_column( $rows, null, 'Field' );
 }
 
@@ -125,6 +125,7 @@ function taas_table_fields( string $table ): array {
 function taas_cast_cell( string $value, array $field ) {
 	// If this field is course_semester, see if we can find semester by name or number
 	if ( 'course_semester' === $field['Field'] ) {
+		// Check if the semester can be found by name, then check if found by number; otherwise, it's null
 		$semester = TAAS_Semester::try_from_label( $value )
 			?? ( ctype_digit( $value ) ? TAAS_Semester::tryFrom( (int) $value ) : null );
 
@@ -209,6 +210,7 @@ function taas_parse_course_row( array $cells, array $headers, array $fields ): a
 		$value = trim( (string) ( $cells[ $index ] ?? '' ) ); // Get value at cell
 		$cast  = '' === $value ? null : taas_cast_cell( $value, $field ); // Convert value to the field's type
 
+		// If there's no value, but the field has a default value or is nullable, use default value/store null value
 		if ( '' === $value && ( null !== $field['Default'] || 'YES' === $field['Null'] ) ) {
 			$data[ $spec['schema_field'] ] = $field['Default'];
 			$messages[] = array(
@@ -218,18 +220,23 @@ function taas_parse_course_row( array $cells, array $headers, array $fields ): a
 			continue;
 		}
 
+		// If lab_hours is not a valid value, cast null
 		if ( 'lab_hours' === $spec['schema_field'] && ! in_array( $cast, array( 0, 1, 2 ), true ) ) {
 			$cast = null;
 		}
+
+		// Ensure enrollments aren't negative
 		if ( in_array( $spec['schema_field'], array( 'enrollment', 'max_enrollment' ), true ) && $cast < 0 ) {
 			$cast = null;
 		}
 
+		// Value is stored in data array
 		if ( null !== $cast ) {
 			$data[ $spec['schema_field'] ] = $cast;
 			continue;
 		}
 
+		// Otherwise, value was invalid 
 		$valid      = false;
 		$messages[] = array(
 			'header'  => $spec['header'],
@@ -258,6 +265,7 @@ function taas_read_xlsx_rows( string $file_path ): Generator {
 		$last_column = $sheet->getHighestDataColumn();
 		$last_row    = $sheet->getHighestDataRow();
 
+		// Get each row and its columns
 		for ( $row_number = 1; $row_number <= $last_row; $row_number++ ) {
 			yield $row_number => $sheet->rangeToArray( "A{$row_number}:{$last_column}{$row_number}", null, true, false )[0];
 		}
@@ -307,7 +315,7 @@ function taas_read_csv_rows( string $file_path ): Generator {
  * - Each row's professor is found by GLID (email) alone, and added if new, with the database assigning their id.
  *   An existing professor keeps their name, however a row spells it. Later rows with the same GLID reuse that id.
  *   Their UFID is filled in when they first sign in.
- * - A course with the same term, year, code, name and delivery mode is updated in place.
+ * - A course with the same term, year, code, name and UFO is updated in place.
  * - A missing required header throws UnexpectedValueException, from taas_map_headers(), and a file
  *   that isn't a readable XLSX throws \PhpOffice\PhpSpreadsheet\Exception.
  * - XLSX needs PhpSpreadsheet to be loaded. CSV does not.
@@ -322,10 +330,10 @@ function taas_import_courses( string $file_path ): array {
 
 	$extension = strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
 
+	// Ensure the file is a valid format and readable
 	if ( 'xlsx' !== $extension && 'csv' !== $extension ) {
 		throw new InvalidArgumentException( 'Unsupported file type. Please use .xlsx or .csv.' );
 	}
-
 	if ( ! is_file( $file_path ) || ! is_readable( $file_path ) ) {
 		throw new RuntimeException( 'File does not exist or cannot be read.' );
 	}
@@ -341,6 +349,7 @@ function taas_import_courses( string $file_path ): array {
 		'messages' => array(),
 	);
 
+	// Read the rows of the file then map the headers to the schema
 	$rows    = 'csv' === $extension ? taas_read_csv_rows( $file_path ) : taas_read_xlsx_rows( $file_path );
 	$headers = taas_map_headers( $rows->current() ?? array() );
 
@@ -358,14 +367,20 @@ function taas_import_courses( string $file_path ): array {
 		list( $course, $messages ) = taas_parse_course_row( $cells, $headers, $fields );
 
 		$outcome = 'skipped';
+
+		// If there's data, insert/update the course in the database
 		if ( null !== $course ) {
 			try {
 				$outcome = TAAS_Transaction::run(
 					function () use ( $wpdb, $courses, $professors, $course ): string {
+						// Create professor in professors table if they don't exist yet
 						$course['professor_id'] = $professors->find_or_create( $course['professor_email'], $course['professor_name'] );
 						unset( $course['professor_name'], $course['professor_email'] );
 
+						// Calculate the course's weekly hours based on enrollment and lab hours
 						$course['weekly_hours'] = taas_calc_weekly_hours( (int) $course['enrollment'], (int) $course['lab_hours'] );
+
+						// Check if the course exists already
 						$existing_id           = $wpdb->get_var(
 							$wpdb->prepare(
 								'SELECT course_id FROM %i WHERE course_semester = %d AND course_year = %d AND course_code = %s AND course_name = %s AND is_online = %d',
@@ -377,10 +392,12 @@ function taas_import_courses( string $file_path ): array {
 								$course['is_online']
 							)
 						);
+
 						if ( '' !== $wpdb->last_error ) {
 							throw new RuntimeException( 'Could not look up the course.' );
 						}
 
+						// Insert/update the course
 						$saved = null === $existing_id
 							? $wpdb->insert( $courses, $course )
 							: $wpdb->update( $courses, $course, array( 'course_id' => (int) $existing_id ) );
@@ -388,6 +405,7 @@ function taas_import_courses( string $file_path ): array {
 							throw new RuntimeException( 'Could not save the course.' );
 						}
 
+						// Return whether the course was inserted or updated/replaced
 						return null === $existing_id ? 'courses' : 'replaced';
 					}
 				);
@@ -399,13 +417,16 @@ function taas_import_courses( string $file_path ): array {
 			}
 		}
 
+		// Update counter in result array
 		++$result[ $outcome ];
 
+		// Add messages
 		foreach ( $messages as $message ) {
 			$result['messages'][] = array( 'row' => $row_number ) + $message;
 		}
 	}
 
+	// Log the course ingests
 	TAAS_Logger::info(
 		'Courses imported.',
 		array(
