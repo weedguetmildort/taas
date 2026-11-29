@@ -236,7 +236,6 @@ function taas_parse_course_row( array $cells, array $headers, array $fields ): a
 			continue;
 		}
 
-		// Otherwise, value was invalid 
 		$valid      = false;
 		$messages[] = array(
 			'header'  => $spec['header'],
