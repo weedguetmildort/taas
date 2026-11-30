@@ -689,20 +689,23 @@ Runs the matching algorithm over the term's courses and every `Pending` or `Matc
   "unfilled_hours": 30,
   "students_with_hours_left": [
     { "student_ufid": "12345678", "hours": 10 }
-  ]
+  ],
+  "skipped_courses": [104]
 }
 ```
 
 | Field | Notes |
 | --- | --- |
 | `recommendations_made` | Recommendations saved, across all courses |
-| `unfilled_hours` | Total hours the recommendations leave uncovered, across all courses |
+| `unfilled_hours` | Total hours the recommendations leave uncovered, across all courses. Skipped courses are not counted |
 | `students_with_hours_left` | PhD applicants with available hours the algorithm did not use, and how many |
+| `skipped_courses` | `course_id`s of courses whose TA hours can't be calculated (enrollment under 10, or `lab_hours` not 0, 1 or 2). They get no recommendations, and their applicants stay available to other courses |
 
 | Status | `code` | When |
 | --- | --- | --- |
 | 404 | `taas_no_current_cycle` | No term was sent, and no cycle has been set |
-| 409 | `taas_matching_failed` | A course's TA hours can't be calculated, e.g. its enrollment is under 10. The message names the course, and no recommendations change |
+
+See [matching.md](../functionality/matching.md) for how the algorithm chooses students.
 
 Running it again is safe, and replaces the previous run's recommendations.
 

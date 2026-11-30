@@ -19,9 +19,7 @@ This is not intended to replace project management and tickets, but rather to no
 
 ## Matching
 
-- **Algorithm:**
-  - Courses with enrollment under 10 get no TA hours (Professor Rani's cutoff, which stays as is), but they currently make taas_run_matching throw an error. They should be skipped instead.
-- **Weekly hours formula:** make it customizable by the admin. It stays in `func-matching.php` until then. If we do not get to this item, ensure the formula location is documented for Dr. Rani for manual editing if ever needed.
+- **Weekly hours formula:** make it customizable by the admin. It stays in `taas_calc_weekly_hours()` in `func-matching.php` until then. Its location and how to edit it are documented in [matching.md](functionality/matching.md) (section 1 of "How it works").
 
 ## Students and HR
 
