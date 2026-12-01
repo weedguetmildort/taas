@@ -394,13 +394,13 @@ function taas_export_student_preferences( array $courses, array $students, array
 		usort( $ranked, fn( $a, $b ) => (int) $a['student_preference_rank'] <=> (int) $b['student_preference_rank'] );
 
 		$records[] = array(
-			taas_export_student_columns( $student ),
+			taas_export_student_columns( $student ) + taas_export_advisor_fws_columns( $student ),
 			array_map( fn( $app ) => array( taas_export_course_label( $courses_by_id[ $app['course_id'] ] ) ), $ranked ),
 		);
 	}
 
 	return taas_export_table(
-		array_keys( taas_export_student_columns( array() ) ),
+		array_keys( taas_export_student_columns( array() ) + taas_export_advisor_fws_columns( array() ) ),
 		array( 'Preference %d' ),
 		TAAS_EXPORT_TYPES['student-preferences'],
 		$records
@@ -660,6 +660,19 @@ function taas_export_profile_columns( array $student ): array {
 		'Advisor Name'     => $student['advisor_name'] ?? null,
 		'Advisor Email'    => $student['advisor_email'] ?? null,
 		'Additional Info'  => $student['additional_info'] ?? null,
+	);
+}
+
+/**
+ * An applicant's advisor and FWS columns, used by Student Preferences
+ *
+ * @param array $student Row from taas_export_students(), or an empty array for just the headers
+ * @return array<string, mixed> Header => value
+ */
+function taas_export_advisor_fws_columns( array $student ): array {
+	return array_intersect_key(
+		taas_export_profile_columns( $student ),
+		array_flip( array( 'Advisor Name', 'Advisor Email', 'FWS Eligibility', 'FWS Award Letter' ) )
 	);
 }
 
