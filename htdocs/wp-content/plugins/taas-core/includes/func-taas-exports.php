@@ -26,6 +26,8 @@ const TAAS_EXPORT_TYPES = array(
 	'ta-assignments'        => 2,
 	'student-preferences'   => 5,
 	'instructor-rankings'   => 9,
+	'students'              => 2,
+	'ta-applications'       => 5,
 );
 
 /**
@@ -50,6 +52,8 @@ function taas_export( string $type, TAAS_Semester $semester, int $year ): array 
 		'ta-assignments'        => taas_export_ta_assignments( $courses, taas_export_students( $semester, $year ), taas_export_applications( $semester, $year ) ),
 		'student-preferences'   => taas_export_student_preferences( $courses, taas_export_students( $semester, $year ), taas_export_applications( $semester, $year ) ),
 		'instructor-rankings'   => taas_export_instructor_rankings( $courses, taas_export_applications( $semester, $year ) ),
+		'students'              => taas_export_student_records( taas_export_students( $semester, $year ), taas_export_academic_background( $semester, $year ) ),
+		'ta-applications'       => taas_export_ta_applications( $courses, taas_export_students( $semester, $year ), taas_export_applications( $semester, $year ) ),
 	};
 
 	return array(
@@ -117,7 +121,8 @@ function taas_export_applications( TAAS_Semester $semester, int $year ): array {
 	return taas_export_query(
 		$wpdb->prepare(
 			'SELECT a.applied_course_id AS course_id, a.student_ufid, s.student_name, s.student_email,'
-			. ' a.student_preference_rank, a.professor_preference_rank, a.match_status, a.assigned_hours'
+			. ' a.student_preference_rank, a.professor_preference_rank, a.match_status, a.assigned_hours,'
+			. ' a.has_taken_course, a.has_ta_for_course, a.student_statement'
 			. ' FROM %i a'
 			. ' INNER JOIN %i c ON c.course_id = a.applied_course_id'
 			. ' INNER JOIN %i s ON s.student_ufid = a.student_ufid'
@@ -149,7 +154,10 @@ function taas_export_students( TAAS_Semester $semester, int $year ): array {
 	return taas_export_query(
 		$wpdb->prepare(
 			'SELECT s.student_ufid, s.student_name, s.student_email, p.enrollment_status, p.admitted_semester,'
-			. ' p.gpa, p.english_test_score, p.country_code, p.available_hours, r.decision'
+			. ' p.gpa, p.english_test_score, p.country_code, p.available_hours, r.decision,'
+			. ' p.phone, p.major, p.has_ta_experience, p.eap5836_status, p.eap5837_status, p.fws_eligibility,'
+			. ' p.fws_award_letter_url, p.resume_url, p.advisor_name, p.advisor_email, p.additional_info,'
+			. ' r.reviewed_email, r.reviewed_at, r.review_comment'
 			. ' FROM %i s'
 			. ' LEFT JOIN %i p ON p.student_ufid = s.student_ufid'
 			. ' LEFT JOIN %i sub ON sub.student_ufid = s.student_ufid AND sub.semester = %d AND sub.year = %d'
@@ -164,6 +172,35 @@ function taas_export_students( TAAS_Semester $semester, int $year ): array {
 			$semester->value,
 			$year,
 			TAAS_Schema::table( 'hr_reviews' ),
+			TAAS_Schema::table( 'applications' ),
+			TAAS_Schema::table( 'courses' ),
+			$semester->value,
+			$year,
+			TAAS_Match_Status::Withdrawn->value
+		)
+	);
+}
+
+/**
+ * A term's applicants' degrees, by UFID, then graduation date
+ *
+ * @param TAAS_Semester $semester Semester of the term
+ * @param int           $year     Year of the term
+ * @return array<int, array<string, string|null>>
+ * @throws RuntimeException If the query fails.
+ */
+function taas_export_academic_background( TAAS_Semester $semester, int $year ): array {
+	global $wpdb;
+
+	return taas_export_query(
+		$wpdb->prepare(
+			'SELECT b.student_ufid, b.university, b.degree_type, b.major, b.minor, b.grad_date, b.gpa'
+			. ' FROM %i b'
+			. ' WHERE b.student_ufid IN ('
+			. 'SELECT a.student_ufid FROM %i a INNER JOIN %i c ON c.course_id = a.applied_course_id'
+			. ' WHERE c.course_semester = %d AND c.course_year = %d AND a.match_status <> %d'
+			. ') ORDER BY b.student_ufid, b.grad_date, b.background_id',
+			TAAS_Schema::table( 'academic_background' ),
 			TAAS_Schema::table( 'applications' ),
 			TAAS_Schema::table( 'courses' ),
 			$semester->value,
@@ -413,6 +450,114 @@ function taas_export_instructor_rankings( array $courses, array $applications ):
 }
 
 /**
+ * Students: one row per applicant, with their full profile and their degrees, oldest first
+ *
+ * @param array $students   Rows from taas_export_students()
+ * @param array $background Rows from taas_export_academic_background()
+ * @return array<int, array<int, string>> Header row, then one row per applicant
+ */
+function taas_export_student_records( array $students, array $background ): array {
+	$by_student = array();
+
+	foreach ( $background as $degree ) {
+		$by_student[ $degree['student_ufid'] ][] = $degree;
+	}
+
+	$records = array();
+
+	foreach ( $students as $student ) {
+		$records[] = array(
+			taas_export_student_columns( $student ) + taas_export_profile_columns( $student ),
+			array_map(
+				fn( $degree ) => array(
+					$degree['university'],
+					TAAS_Degree_Type::tryFrom( (int) $degree['degree_type'] )?->label(),
+					$degree['major'],
+					$degree['minor'],
+					substr( (string) $degree['grad_date'], 5, 2 ) . '/' . substr( (string) $degree['grad_date'], 0, 4 ),
+					null === $degree['gpa'] ? null : number_format( (float) $degree['gpa'], 2, '.', '' ),
+				),
+				$by_student[ $student['student_ufid'] ] ?? array()
+			),
+		);
+	}
+
+	return taas_export_table(
+		array_keys( taas_export_student_columns( array() ) + taas_export_profile_columns( array() ) ),
+		array( 'Degree %d University', 'Degree %d Type', 'Degree %d Major', 'Degree %d Minor', 'Degree %d Graduation', 'Degree %d GPA' ),
+		TAAS_EXPORT_TYPES['students'],
+		$records
+	);
+}
+
+/**
+ * TA Applications: one row per applicant, with their full profile, HR review and every application
+ *
+ * Applications are in the student's rank order. Unranked ones come last, in course order.
+ *
+ * @param array $courses      Rows from taas_export_courses()
+ * @param array $students     Rows from taas_export_students()
+ * @param array $applications Rows from taas_export_applications()
+ * @return array<int, array<int, string>> Header row, then one row per applicant
+ */
+function taas_export_ta_applications( array $courses, array $students, array $applications ): array {
+	$courses_by_id = array_column( $courses, null, 'course_id' );
+	$course_order  = array_flip( array_keys( $courses_by_id ) );
+	$by_student    = array();
+
+	foreach ( $applications as $app ) {
+		$by_student[ $app['student_ufid'] ][] = $app;
+	}
+
+	$records = array();
+
+	foreach ( $students as $student ) {
+		$apps = $by_student[ $student['student_ufid'] ] ?? array();
+
+		usort(
+			$apps,
+			fn( $a, $b ) => array( null === $a['student_preference_rank'], (int) $a['student_preference_rank'], $course_order[ $a['course_id'] ] )
+				<=> array( null === $b['student_preference_rank'], (int) $b['student_preference_rank'], $course_order[ $b['course_id'] ] )
+		);
+
+		$matched = array_filter( $apps, fn( $app ) => TAAS_Match_Status::Matched->value === (int) $app['match_status'] );
+
+		$records[] = array(
+			taas_export_student_columns( $student ) + taas_export_profile_columns( $student ) + array(
+				'HR Reviewed By' => $student['reviewed_email'],
+				'HR Reviewed At' => $student['reviewed_at'],
+				'HR Comment'     => $student['review_comment'],
+				'Applications'   => count( $apps ),
+				'Hours Assigned' => array_sum( array_map( 'intval', array_column( $matched, 'assigned_hours' ) ) ),
+			),
+			array_map(
+				fn( $app ) => array(
+					taas_export_course_label( $courses_by_id[ $app['course_id'] ] ),
+					$app['student_preference_rank'],
+					$app['professor_preference_rank'],
+					taas_export_yes_no( $app['has_taken_course'] ),
+					taas_export_yes_no( $app['has_ta_for_course'] ),
+					$app['student_statement'],
+					TAAS_Match_Status::tryFrom( (int) $app['match_status'] )?->label(),
+					$app['assigned_hours'],
+				),
+				$apps
+			),
+		);
+	}
+
+	return taas_export_table(
+		array_merge(
+			array_keys( taas_export_student_columns( array() ) + taas_export_profile_columns( array() ) ),
+			array( 'HR Reviewed By', 'HR Reviewed At', 'HR Comment', 'Applications', 'Hours Assigned' )
+		),
+		array( 'Course %d', 'Course %d Student Rank', 'Course %d Instructor Rank', 'Course %d Taken', 'Course %d Previously TA\'d', 'Course %d Statement', 'Course %d Status', 'Course %d Hours' ),
+		TAAS_EXPORT_TYPES['ta-applications'],
+		$records
+	);
+}
+
+/**
  * A course's columns, under the course import headers
  *
  * @param array $course Row from taas_export_courses(), or an empty array for just the headers
@@ -456,7 +601,7 @@ function taas_export_hours_columns( array $course, string $header, array $hours 
 }
 
 /**
- * An applicant's columns, shared by TA Assignments and Student Preferences
+ * An applicant's columns, shared by every applicant export
  *
  * @param array $student Row from taas_export_students(), or an empty array for just the headers
  * @return array<string, mixed> Header => value
@@ -483,6 +628,49 @@ function taas_export_student_columns( array $student ): array {
 		},
 		'TA Hours'           => $student['available_hours'] ?? null,
 	);
+}
+
+/**
+ * An applicant's profile columns past the shared ones, used by Students and TA Applications
+ *
+ * Blank when the student has no profile.
+ *
+ * @param array $student Row from taas_export_students(), or an empty array for just the headers
+ * @return array<string, mixed> Header => value
+ */
+function taas_export_profile_columns( array $student ): array {
+	$eap5836 = $student['eap5836_status'] ?? null;
+	$eap5837 = $student['eap5837_status'] ?? null;
+	$fws     = $student['fws_eligibility'] ?? null;
+
+	return array(
+		'Phone'            => $student['phone'] ?? null,
+		'Major'            => $student['major'] ?? null,
+		'TA Experience'    => taas_export_yes_no( $student['has_ta_experience'] ?? null ),
+		'EAP 5836'         => null === $eap5836 ? null : TAAS_Course_Taken_Status::tryFrom( (int) $eap5836 )?->label(),
+		'EAP 5837'         => null === $eap5837 ? null : TAAS_Course_Taken_Status::tryFrom( (int) $eap5837 )?->label(),
+		'FWS Eligibility'  => match ( $fws ) {
+			'yes'            => 'Yes',
+			'no'             => 'No',
+			'not_applicable' => 'Not Applicable',
+			default          => $fws,
+		},
+		'FWS Award Letter' => $student['fws_award_letter_url'] ?? null,
+		'Resume'           => $student['resume_url'] ?? null,
+		'Advisor Name'     => $student['advisor_name'] ?? null,
+		'Advisor Email'    => $student['advisor_email'] ?? null,
+		'Additional Info'  => $student['additional_info'] ?? null,
+	);
+}
+
+/**
+ * A flag as Yes or No
+ *
+ * @param string|int|null $flag Saved 0/1 flag
+ * @return string|null Null when the flag is null
+ */
+function taas_export_yes_no( $flag ): ?string {
+	return null === $flag ? null : ( (int) $flag ? 'Yes' : 'No' );
 }
 
 /**
