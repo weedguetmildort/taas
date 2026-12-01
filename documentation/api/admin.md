@@ -802,6 +802,27 @@ Downloads one term's data as a CSV file. `type` is one of the exports below.
 | `ta-assignments` | Applicant | `Hours Assigned`, `Assignment Status` (`Assigned`, `Partially Assigned` or `Unassigned`), then `Course n`, `Course n Hours` for each `Matched` application | 2 |
 | `student-preferences` | Applicant | `Preference n` for each course the student ranked, in rank order | 5 |
 | `instructor-rankings` | Course | `Pref n UFID`, `Pref n Email`, `Pref n Name` for each applicant the professor ranked, in rank order. The course columns leave out `Maximum Enrollment` | 9 |
+| `students` | Applicant | The profile columns below, then `Degree n University`, `Degree n Type`, `Degree n Major`, `Degree n Minor`, `Degree n Graduation`, `Degree n GPA` for each degree, oldest first | 2 |
+| `ta-applications` | Applicant | The profile columns below, `HR Reviewed By`, `HR Reviewed At`, `HR Comment`, `Applications`, `Hours Assigned`, then `Course n`, `Course n Student Rank`, `Course n Instructor Rank`, `Course n Taken`, `Course n Previously TA'd`, `Course n Statement`, `Course n Status`, `Course n Hours` for each application, in the student's rank order with unranked ones last | 5 |
+
+**Profile columns**, in `students` and `ta-applications` after the applicant columns. They read the student's current profile, not what they submitted for the term. A student with no profile has them blank:
+
+| Header | Value |
+| --- | --- |
+| `Phone` | `phone` |
+| `Major` | `major` |
+| `TA Experience` | `Yes` or `No` |
+| `EAP 5836`, `EAP 5837` | `Taken`, `Currently Enrolled`, `Not Yet Taken` or `N/A` |
+| `FWS Eligibility` | `Yes`, `No` or `Not Applicable` |
+| `FWS Award Letter` | `fws_award_letter_url` |
+| `Resume` | `resume_url` |
+| `Advisor Name` | `advisor_name` |
+| `Advisor Email` | `advisor_email` |
+| `Additional Info` | `additional_info` |
+
+In `students`, `Degree n Type` is `AA`, `BS`, `MS` or `PhD` and `Degree n Graduation` is `MM/YYYY`.
+
+In `ta-applications`, `HR Reviewed At` is UTC, e.g. `2026-11-20 14:30:00`. `Applications` counts the applications that aren't withdrawn, and `Hours Assigned` adds up the `Matched` ones' hours. `Course n Taken` and `Course n Previously TA'd` are `Yes` or `No`, and `Course n Status` is `Pending`, `Matched` or `Rejected`.
 
 Course rows are sorted by `Prefix`, then `Title`, and every course in the term has a row. `TA Hours Left` is `Course TA Hours` minus the hours given, and is negative when a course has more than it needs.
 
@@ -821,6 +842,7 @@ Changes to these routes, newest first.
 
 | Date | Route | Change |
 | --- | --- | --- |
+| 2026-11-30 | `GET /exports/{type}` | Added the `students` and `ta-applications` exports |
 | 2026-11-15 | `GET /exports/{type}` | Added |
 | 2026-11-12 | `POST /matching/run` | Added |
 | 2026-11-12 | `GET /matching/recommendations`, `GET /matching/recommendations/{course_id}` | Return the last `POST /matching/run`'s recommendations instead of `[]` |

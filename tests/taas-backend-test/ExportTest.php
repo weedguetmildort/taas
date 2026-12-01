@@ -43,22 +43,162 @@ class ExportTest extends TestCase {
 			'professor_preference_rank' => null,
 			'match_status'              => '1',
 			'assigned_hours'            => '0',
+			'has_taken_course'          => '1',
+			'has_ta_for_course'         => '0',
+			'student_statement'         => null,
 		);
 	}
 
 	private static function student( array $overrides = array() ): array {
 		return $overrides + array(
-			'student_ufid'       => '00156789',
-			'student_name'       => 'Jay Bardi',
-			'student_email'      => 'jay.bard@ufl.edu',
-			'enrollment_status'  => '3',
-			'admitted_semester'  => 'Spring 2020',
-			'gpa'                => '3.69',
-			'english_test_score' => '3',
-			'country_code'       => 'IN',
-			'available_hours'    => '20',
-			'decision'           => 'approve',
+			'student_ufid'         => '00156789',
+			'student_name'         => 'Jay Bardi',
+			'student_email'        => 'jay.bard@ufl.edu',
+			'enrollment_status'    => '3',
+			'admitted_semester'    => 'Spring 2020',
+			'gpa'                  => '3.69',
+			'english_test_score'   => '3',
+			'country_code'         => 'IN',
+			'available_hours'      => '20',
+			'decision'             => 'approve',
+			'phone'                => '3525551234',
+			'major'                => 'Computer Science',
+			'has_ta_experience'    => '1',
+			'eap5836_status'       => '1',
+			'eap5837_status'       => '4',
+			'fws_eligibility'      => 'not_applicable',
+			'fws_award_letter_url' => null,
+			'resume_url'           => 'https://docs.google.com/resume',
+			'advisor_name'         => 'Ada Lovelace',
+			'advisor_email'        => 'ada@ufl.edu',
+			'additional_info'      => null,
+			'reviewed_email'       => 'hr@ufl.edu',
+			'reviewed_at'          => '2026-11-20 14:30:00',
+			'review_comment'       => 'Looks good',
 		);
+	}
+
+	private const PROFILE_HEADERS = array( 'Phone', 'Major', 'TA Experience', 'EAP 5836', 'EAP 5837', 'FWS Eligibility', 'FWS Award Letter', 'Resume', 'Advisor Name', 'Advisor Email', 'Additional Info' );
+
+	public function test_students_list_profiles_and_degrees_oldest_first(): void {
+		$rows = taas_export_student_records(
+			array(
+				self::student(),
+				array(
+					'student_ufid'  => '00156790',
+					'student_name'  => 'No Profile',
+					'student_email' => 'np@ufl.edu',
+				) + array_fill_keys( array_keys( self::student() ), null ),
+			),
+			array(
+				array(
+					'student_ufid' => '00156789',
+					'university'   => 'University of Florida',
+					'degree_type'  => '2',
+					'major'        => 'Computer Science, Business',
+					'minor'        => null,
+					'grad_date'    => '2024-05-01',
+					'gpa'          => '3.5',
+				),
+				array(
+					'student_ufid' => '00156789',
+					'university'   => 'University of Florida',
+					'degree_type'  => '4',
+					'major'        => 'Computer Science',
+					'minor'        => 'Math',
+					'grad_date'    => '2029-12-01',
+					'gpa'          => null,
+				),
+			)
+		);
+
+		$this->assertSame(
+			array_merge(
+				self::STUDENT_HEADERS,
+				self::PROFILE_HEADERS,
+				array( 'Degree 1 University', 'Degree 1 Type', 'Degree 1 Major', 'Degree 1 Minor', 'Degree 1 Graduation', 'Degree 1 GPA' ),
+				array( 'Degree 2 University', 'Degree 2 Type', 'Degree 2 Major', 'Degree 2 Minor', 'Degree 2 Graduation', 'Degree 2 GPA' )
+			),
+			$rows[0]
+		);
+		$this->assertSame(
+			array( '3525551234', 'Computer Science', 'Yes', 'Taken', 'N/A', 'Not Applicable', '', 'https://docs.google.com/resume', 'Ada Lovelace', 'ada@ufl.edu', '', 'University of Florida', 'BS', 'Computer Science, Business', '', '05/2024', '3.50', 'University of Florida', 'PhD', 'Computer Science', 'Math', '12/2029', '' ),
+			array_slice( $rows[1], 10 )
+		);
+		$this->assertSame( array_merge( array( '00156790', 'np@ufl.edu', 'No Profile' ), array_fill( 0, 5, '' ), array( 'Unreviewed' ), array_fill( 0, 24, '' ) ), $rows[2] );
+	}
+
+	public function test_ta_applications_list_every_application_in_rank_order(): void {
+		$rows = taas_export_ta_applications(
+			array(
+				self::course(),
+				self::course(
+					array(
+						'course_id'   => '2',
+						'course_code' => 'CAP3027',
+						'course_name' => 'Intro Computational Media',
+					)
+				),
+				self::course(
+					array(
+						'course_id'   => '3',
+						'course_code' => 'COP3502',
+						'course_name' => 'Programming Fundamentals 1',
+					)
+				),
+			),
+			array( self::student(), self::student( array( 'student_ufid' => '00156790' ) ) ),
+			array(
+				self::application( array( 'course_id' => '3' ) ),
+				self::application(
+					array(
+						'course_id'                 => '1',
+						'student_preference_rank'   => '2',
+						'professor_preference_rank' => '1',
+						'match_status'              => '2',
+						'assigned_hours'            => '10',
+						'has_ta_for_course'         => '1',
+						'student_statement'         => '=I loved this class',
+					)
+				),
+				self::application(
+					array(
+						'course_id'               => '2',
+						'student_preference_rank' => '1',
+						'match_status'            => '3',
+					)
+				),
+			)
+		);
+
+		$this->assertSame(
+			array_merge(
+				self::STUDENT_HEADERS,
+				self::PROFILE_HEADERS,
+				array( 'HR Reviewed By', 'HR Reviewed At', 'HR Comment', 'Applications', 'Hours Assigned' ),
+				array( 'Course 1', 'Course 1 Student Rank', 'Course 1 Instructor Rank', 'Course 1 Taken', 'Course 1 Previously TA\'d', 'Course 1 Statement', 'Course 1 Status', 'Course 1 Hours' )
+			),
+			array_slice( $rows[0], 0, 34 )
+		);
+		$this->assertCount( 26 + 5 * 8, $rows[0] );
+		$this->assertSame( 'Course 5 Hours', end( $rows[0] ) );
+		$this->assertSame(
+			array_merge(
+				array( 'hr@ufl.edu', '2026-11-20 14:30:00', 'Looks good', '3', '10' ),
+				array( 'CAP3027 - Intro Computational Media - Rani, Neha', '1', '', 'Yes', 'No', '', 'Rejected', '0' ),
+				array( 'CEN3031 - Intro to Software Engineering - Rani, Neha', '2', '1', 'Yes', 'Yes', '=I loved this class', 'Matched', '10' ),
+				array( 'COP3502 - Programming Fundamentals 1 - Rani, Neha', '', '', 'Yes', 'No', '', 'Pending', '0' ),
+				array( '' )
+			),
+			array_slice( $rows[1], 21, 30 )
+		);
+		$this->assertSame( array( '0', '0', '' ), array( $rows[2][24], $rows[2][25], $rows[2][26] ) );
+		$this->assertCount( count( $rows[0] ), $rows[2] );
+	}
+
+	public function test_new_exports_are_registered(): void {
+		$this->assertSame( 2, TAAS_EXPORT_TYPES['students'] );
+		$this->assertSame( 5, TAAS_EXPORT_TYPES['ta-applications'] );
 	}
 
 	private const COURSE_HEADERS = array( 'Prefix', 'Title', 'Semester', 'Year', 'UFO', 'Lab Hour', 'Current Enrollment', 'Maximum Enrollment', 'Professor Teaching', 'GLID' );
