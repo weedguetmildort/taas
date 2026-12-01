@@ -44,14 +44,13 @@
             </select>
         </label>
 
-        <label for="filter-application" id="ta-application-field" hidden
-            title="Applied to this course: the student ranked it. Auto-applied: a PhD student the system added to every course, with no rank for this one.">
+        <label for="filter-application" id="ta-application-field"
+            title="Applied to this course shows students who ranked this course. All shows every PhD student in the application pool.">
             Application Type
 
             <select id="filter-application">
                 <option value="ranked" selected>Applied to this course</option>
-                <option value="auto">Auto-applied (PhD only)</option>
-                <option value="">All (applied and auto-applied)</option>
+                <option value="all">All (PhD only)</option>
             </select>
         </label>
 
@@ -99,9 +98,6 @@
                 Students That Applied for This Course
             </h2>
 
-            <button type="button" id="ta-view-toggle" class="ta-apps-toggle">
-                Show All Applicants
-            </button>
 
         </div>
 
@@ -196,7 +192,7 @@
  */
 main#ta-apps.ta-apps{
     width:100%;
-    max-width:1200px !important;
+    max-width:1280px !important;
     margin-left:auto !important;
     margin-right:auto !important
 }
@@ -392,7 +388,7 @@ main#ta-apps.ta-apps{
 
 .ta-apps-layout{
     display:grid;
-    grid-template-columns:minmax(0,1fr) 380px;
+    grid-template-columns:minmax(0,1fr) 430px;
     gap:20px;
     align-items:start
 }
@@ -532,29 +528,6 @@ main#ta-apps.ta-apps{
 }
 
 
-/* VIEW TOGGLE */
-
-.ta-apps-toggle{
-    padding:8px 14px;
-
-    border:2px solid var(--navy);
-    border-radius:6px;
-
-    background:#fff;
-    color:var(--navy);
-
-    font:inherit;
-    font-size:.88rem;
-    font-weight:700;
-
-    cursor:pointer;
-    white-space:nowrap
-}
-
-.ta-apps-toggle:hover{
-    background:var(--navy);
-    color:#fff
-}
 
 
 /* ADD TO RANKING */
@@ -652,7 +625,8 @@ main#ta-apps.ta-apps{
     font-size:.85rem;
     font-weight:700;
     line-height:1.5;
-    text-align:center
+    text-align:center;
+    white-space:nowrap
 }
 
 .ta-apps-panel .ta-apps-help{
@@ -677,6 +651,58 @@ main#ta-apps.ta-apps{
     align-content:start;
 
     overflow-y:auto
+}
+
+.ta-apps-ranking-divider{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+
+    margin:2px 0 0;
+    padding:7px 10px;
+
+    border-bottom:2px solid var(--navy);
+
+    color:var(--navy);
+
+    font-size:.8rem;
+    font-weight:700;
+    letter-spacing:.04em;
+    text-transform:uppercase
+}
+
+.ta-apps-ranking-divider.secondary{
+    margin-top:8px;
+    border-bottom-color:#bfc3cf;
+    color:#555
+}
+
+.ta-apps-ranking-divider-count{
+    min-width:24px;
+    padding:1px 8px;
+
+    border-radius:999px;
+
+    background:#eef0fb;
+    color:var(--navy);
+
+    text-align:center;
+    letter-spacing:0;
+    white-space:nowrap
+}
+
+.ta-apps-ranking-empty-group{
+    margin:0;
+    padding:8px 10px;
+
+    border:1px dashed #d8d8d8;
+    border-radius:8px;
+
+    background:#fafafa;
+    color:var(--muted);
+
+    font-size:.84rem
 }
 
 .ta-apps-slot{
@@ -976,11 +1002,9 @@ main#ta-apps.ta-apps{
   const DEFAULT_PROGRAM =
     'phd';
 
-  // Application type filter shown when a course first loads.
-  // 'ranked'  = students who ranked this course, so they chose to apply.
-  // 'auto'    = PhD students the system added to every course. They have
-  //             no rank for it.
-  // ''        = both.
+  // Application type shown when a course first loads.
+  // 'ranked' = students who ranked this course.
+  // 'all'    = every PhD student in the application pool.
   const DEFAULT_APPLICATION =
     'ranked';
 
@@ -1099,23 +1123,6 @@ main#ta-apps.ta-apps{
   }
 
 
-  // The professor API gives no student id, so a student who applied to
-  // several courses is recognised by these fields. Replace this once the
-  // API groups applicants by student.
-  const studentKey = (applicant) =>
-    [
-      applicant.student_name,
-      applicant.major,
-      applicant.gpa,
-      applicant.enrollment_status
-    ]
-      .map(
-        (part) =>
-          String(part ?? '')
-            .trim()
-            .toLowerCase()
-      )
-      .join('|');
 
 
   async function ensureNonce() {
@@ -1302,8 +1309,7 @@ main#ta-apps.ta-apps{
     new Map();
 
 
-  // Applicant lists by course id. Shared by the course view and the
-  // all applicants view so each course is only requested once.
+  // Applicant lists by course id so each course is only requested once.
   const applicationsCache =
     new Map();
 
@@ -1324,16 +1330,6 @@ main#ta-apps.ta-apps{
     '';
 
 
-  // 'course' shows students who applied to the selected course.
-  // 'all' shows every student who applied to any of the professor's courses.
-  let viewMode =
-    'course';
-
-
-  // Result of buildAllApplicants(), loaded the first time the professor
-  // switches to the all applicants view.
-  let allData =
-    null;
 
 
   // Application id just added to the ranking. The ranking list scrolls to
@@ -1439,125 +1435,6 @@ main#ta-apps.ta-apps{
   }
 
 
-  // Every student who applied to any of the professor's courses,
-  // listed once, with the courses they applied to.
-  async function buildAllApplicants() {
-
-    const results =
-      await Promise.allSettled(
-        courses.map(
-          async (course) => {
-
-            const applications =
-              await getApplications(
-                course.course_id
-              );
-
-            return {
-              course,
-              applications
-            };
-          }
-        )
-      );
-
-
-    const students =
-      new Map();
-
-
-    let failed =
-      0;
-
-
-    results.forEach(
-      (result) => {
-
-        if (
-          result.status
-          !== 'fulfilled'
-        ) {
-
-          failed += 1;
-
-          return;
-        }
-
-
-        const course =
-          result.value.course;
-
-
-        result.value.applications
-          .forEach(
-            (application) => {
-
-              const key =
-                studentKey(
-                  application
-                );
-
-
-              if (
-                !students.has(key)
-              ) {
-
-                students.set(
-                  key,
-                  {
-                    profile:
-                      application,
-
-                    entries:
-                      []
-                  }
-                );
-              }
-
-
-              students.get(key)
-                .entries
-                .push({
-
-                  course_id:
-                    course.course_id,
-
-                  course_code:
-                    course.course_code,
-
-                  application
-
-                });
-            }
-          );
-      }
-    );
-
-
-    const list =
-      Array.from(
-        students.values()
-      ).sort(
-        (first, second) =>
-          String(
-            first.profile.student_name
-            || ''
-          ).localeCompare(
-            String(
-              second.profile.student_name
-              || ''
-            )
-          )
-      );
-
-
-    return {
-      students:list,
-      failed
-    };
-  }
-
-
   /*
    * ROWS FOR THE APPLICANTS TABLE
    */
@@ -1576,86 +1453,6 @@ main#ta-apps.ta-apps{
           courseId
 
       })
-    );
-  }
-
-
-  function allRows() {
-
-    return allData.students.map(
-      (student) => {
-
-        const own =
-          student.entries.find(
-            (entry) =>
-              entry.course_id
-              === courseId
-          );
-
-
-        const first =
-          own
-          || student.entries[0];
-
-
-        const profile =
-          student.profile;
-
-
-        return {
-
-          student_name:
-            profile.student_name,
-
-          major:
-            profile.major,
-
-          gpa:
-            profile.gpa,
-
-          enrollment_status:
-            profile.enrollment_status,
-
-          fws_eligibility:
-            profile.fws_eligibility,
-
-          application_id:
-            own
-              ? own.application.application_id
-              : null,
-
-          has_taken_course:
-            own
-              ? own.application.has_taken_course
-              : null,
-
-          has_ta_for_course:
-            own
-              ? own.application.has_ta_for_course
-              : null,
-
-          detail_application_id:
-            first.application.application_id,
-
-          detail_course_id:
-            first.course_id,
-
-          applied:
-            student.entries.map(
-              (entry) => ({
-
-                code:
-                  entry.course_code,
-
-                rank:
-                  entry.application
-                    .student_preference_rank
-
-              })
-            )
-
-        };
-      }
     );
   }
 
@@ -1682,6 +1479,15 @@ main#ta-apps.ta-apps{
    * FILTERING
    * Every selected filter must match.
    */
+
+  function isAllPhdMode() {
+
+    return (
+      el.filterApplication.value
+      === 'all'
+    );
+  }
+
 
   function passesFilters(
     row
@@ -1765,36 +1571,41 @@ main#ta-apps.ta-apps{
     }
 
 
-    const program =
-      el.filterProgram.value;
-
-
-    if (program) {
+    if (
+      isAllPhdMode()
+    ) {
 
       if (
         normalizeProgram(
           row.enrollment_status
-        ) !== program
+        ) !== 'phd'
       ) {
 
         return false;
       }
-    }
+
+    } else {
+
+      const program =
+        el.filterProgram.value;
 
 
-    // Application type applies to this course's list only. The all
-    // applicants view lists students from several courses.
-    if (
-      viewMode !== 'all'
-    ) {
+      if (program) {
+
+        if (
+          normalizeProgram(
+            row.enrollment_status
+          ) !== program
+        ) {
+
+          return false;
+        }
+      }
+
 
       if (
         rankKnown()
       ) {
-
-        const kind =
-          el.filterApplication.value;
-
 
         const hasRank =
           !(
@@ -1803,23 +1614,8 @@ main#ta-apps.ta-apps{
           );
 
 
-        if (
-          kind === 'ranked'
-        ) {
-
-          if (!hasRank) {
-            return false;
-          }
-        }
-
-
-        if (
-          kind === 'auto'
-        ) {
-
-          if (hasRank) {
-            return false;
-          }
+        if (!hasRank) {
+          return false;
         }
       }
     }
@@ -1834,9 +1630,7 @@ main#ta-apps.ta-apps{
    */
 
   function rowHtml(
-    row,
-    isAll,
-    showRank
+    row
   ) {
 
     const id =
@@ -1844,48 +1638,39 @@ main#ta-apps.ta-apps{
 
 
     let action =
-      `
-        <span class="ta-apps-unavailable" title="Did not apply to this course">
-          Not in this course
-        </span>
-      `;
+      '';
 
 
     if (
-      id !== null
+      current.byId.has(id)
     ) {
 
+      const position =
+        current.ranking.indexOf(id);
+
+
       if (
-        current.byId.has(id)
+        position >= 0
       ) {
 
-        const position =
-          current.ranking.indexOf(id);
+        action = `
+          <span class="ta-apps-ranked">
+            Ranked #${position + 1}
+          </span>
+        `;
 
+      } else {
 
-        if (
-          position >= 0
-        ) {
-
-          action = `
-            <span class="ta-apps-ranked">
-              Ranked #${position + 1}
-            </span>
-          `;
-
-        } else {
-
-          action = `
-            <button
-              type="button"
-              class="ta-apps-add"
-              data-add="${id}"
-              title="Add to ranking"
-              aria-label="Add ${esc(row.student_name)} to ranking">
-              + Add
-            </button>
-          `;
-        }
+        action = `
+          <button
+            type="button"
+            class="ta-apps-add"
+            data-add="${id}"
+            title="Add to ranking"
+            aria-label="Add ${esc(row.student_name)} to ranking">
+            + Add
+          </button>
+        `;
       }
     }
 
@@ -1897,38 +1682,6 @@ main#ta-apps.ta-apps{
           row.detail_course_id
         )
       );
-
-
-    let extra =
-      '';
-
-
-    if (isAll) {
-
-      extra =
-        esc(
-          row.applied
-            .map(
-              (item) =>
-                (
-                  item.rank === null
-                  || item.rank === undefined
-                )
-                  ? item.code
-                  : `${item.code} (#${item.rank})`
-            )
-            .join(', ')
-        );
-
-    } else {
-
-      extra =
-        esc(
-          fmtRank(
-            row.student_preference_rank
-          )
-        );
-    }
 
 
     return `
@@ -1976,9 +1729,13 @@ main#ta-apps.ta-apps{
           )}
         </td>
 
-        ${(isAll || showRank)
-          ? `<td>${extra}</td>`
-          : ''}
+        <td>
+          ${esc(
+            fmtRank(
+              row.student_preference_rank
+            )
+          )}
+        </td>
 
         <td>
           ${yesNo(
@@ -1998,36 +1755,8 @@ main#ta-apps.ta-apps{
 
 
   function applicantTable(
-    rows,
-    isAll
+    rows
   ) {
-
-    // The Preference Ranking column only appears once the API sends
-    // student_preference_rank. Until then it would show N/A for everyone,
-    // which wrongly suggests that nobody ranked the course.
-    const showRank =
-      rows.some(
-        (row) =>
-          row.student_preference_rank
-          !== undefined
-      );
-
-
-    let lastHeading =
-      '';
-
-
-    if (isAll) {
-
-      lastHeading =
-        '<th>Applied To</th>';
-
-    } else if (showRank) {
-
-      lastHeading =
-        '<th title="The rank this student gave this course">Preference Ranking</th>';
-    }
-
 
     return `
       <table class="ta-apps-table">
@@ -2049,7 +1778,9 @@ main#ta-apps.ta-apps{
 
             <th>FWS</th>
 
-            ${lastHeading}
+            <th title="The rank this student gave this course">
+              Preference Ranking
+            </th>
 
             <th>
               Taken Class Before
@@ -2066,11 +1797,7 @@ main#ta-apps.ta-apps{
 
           ${rows.map(
             (row) =>
-              rowHtml(
-                row,
-                isAll,
-                showRank
-              )
+              rowHtml(row)
           ).join('')}
 
         </tbody>
@@ -2080,55 +1807,34 @@ main#ta-apps.ta-apps{
   }
 
 
-  // One line that says exactly who is in the list, so a PhD only list
-  // is never mistaken for every applicant.
   function selectionText(
     count
   ) {
 
-    const programText =
-      {
-        phd:'PhD students',
-        masters:'Masters students',
-        undergraduate:'Undergraduate students'
-      }[el.filterProgram.value]
-      || 'students from all programs';
-
-
-    let what =
-      'with an application for this course';
+    let description =
+      '';
 
 
     if (
-      viewMode === 'all'
+      isAllPhdMode()
     ) {
 
-      what =
-        'who applied to any of your courses';
+      description =
+        'all PhD students in the application pool';
 
-    } else if (
-      rankKnown()
-    ) {
+    } else {
 
-      const kind =
-        el.filterApplication.value;
+      const programText =
+        {
+          phd:'PhD students',
+          masters:'Masters students',
+          undergraduate:'Undergraduate students'
+        }[el.filterProgram.value]
+        || 'students from all programs';
 
 
-      if (kind === 'ranked') {
-
-        what =
-          'who applied to this course';
-
-      } else if (kind === 'auto') {
-
-        what =
-          'who were auto-applied to this course';
-
-      } else {
-
-        what =
-          'who applied or were auto-applied to this course';
-      }
+      description =
+        `${programText} who applied to this course`;
     }
 
 
@@ -2145,7 +1851,7 @@ main#ta-apps.ta-apps{
 
 
     return (
-      `Showing ${programText} ${what}: `
+      `Showing ${description}: `
       + `${count} ${noun}`
       + scrollHint
     );
@@ -2159,37 +1865,11 @@ main#ta-apps.ta-apps{
     }
 
 
-    const isAll =
-      viewMode === 'all';
-
-
-    el.applicationField.hidden =
-      !rankKnown();
-
-
-    el.filterApplication.disabled =
-      isAll;
-
-
     updateViewText();
 
 
-    if (isAll) {
-
-      if (!allData) {
-
-        el.summary.textContent =
-          '';
-
-        return;
-      }
-    }
-
-
     const rows =
-      isAll
-        ? allRows()
-        : courseRows();
+      courseRows();
 
 
     if (!rows.length) {
@@ -2198,34 +1878,11 @@ main#ta-apps.ta-apps{
         '';
 
 
-      if (isAll) {
+      el.applicants.innerHTML =
+        '<p>No students have applied for this course yet.</p>';
 
-        el.applicants.innerHTML =
-          allData.failed
-            ? '<p>Could not load the applicants for your courses.</p>'
-            : '<p>No students have applied to any of your courses yet.</p>';
-
-      } else {
-
-        el.applicants.innerHTML =
-          '<p>No students have applied for this course yet.</p>';
-      }
 
       return;
-    }
-
-
-    let note =
-      '';
-
-
-    if (isAll) {
-
-      if (allData.failed) {
-
-        note =
-          '<p class="ta-apps-unavailable">Some of your courses could not be loaded, so this list may be incomplete.</p>';
-      }
     }
 
 
@@ -2241,20 +1898,9 @@ main#ta-apps.ta-apps{
         selectionText(0);
 
 
-      const hint =
-        (
-          el.filterProgram.value
-          || el.filterApplication.value
-        )
-          ? ' Try changing the Program or Application Type filter.'
-          : '';
-
-
       el.applicants.innerHTML =
-        note
-        + '<p>No applicants match the selected filters.'
-        + hint
-        + '</p>';
+        '<p>No applicants match the selected filters. Try changing the filters.</p>';
+
 
       return;
     }
@@ -2267,17 +1913,195 @@ main#ta-apps.ta-apps{
 
 
     el.applicants.innerHTML =
-      note
-      + applicantTable(
-          visible,
-          isAll
-        );
+      applicantTable(
+        visible
+      );
   }
 
 
   /*
    * RANKING
+   * PhD students always stay above Undergraduate / Masters students.
    */
+
+  function isPhdApplicant(
+    applicant
+  ) {
+
+    if (!applicant) {
+      return false;
+    }
+
+
+    return (
+      normalizeProgram(
+        applicant.enrollment_status
+      ) === 'phd'
+    );
+  }
+
+
+  function prioritizePhdRanking(
+    ranking,
+    byId
+  ) {
+
+    const phd =
+      [];
+
+
+    const others =
+      [];
+
+
+    ranking.forEach(
+      (id) => {
+
+        const applicant =
+          byId.get(id);
+
+
+        if (!applicant) {
+          return;
+        }
+
+
+        if (
+          isPhdApplicant(applicant)
+        ) {
+
+          phd.push(id);
+
+        } else {
+
+          others.push(id);
+        }
+      }
+    );
+
+
+    return phd.concat(
+      others
+    );
+  }
+
+
+  function renderRankingSlot(
+    id,
+    index,
+    disableUp,
+    disableDown
+  ) {
+
+    const applicant =
+      current.byId.get(id);
+
+
+    if (!applicant) {
+      return '';
+    }
+
+
+    const href =
+      esc(
+        detailUrl(
+          id,
+          courseId
+        )
+      );
+
+
+    const slotClass =
+      id === justAdded
+        ? 'ta-apps-slot is-new'
+        : 'ta-apps-slot';
+
+
+    return `
+      <li class="${slotClass}">
+
+        <span class="ta-apps-slot-num">
+          ${index + 1}
+        </span>
+
+
+        <span class="ta-apps-slot-name">
+
+          <a
+            class="ta-apps-link"
+            href="${href}">
+
+            ${esc(
+              applicant.student_name
+            )}
+
+          </a>
+
+
+          <span class="ta-apps-slot-meta">
+
+            ${esc(
+              applicant.enrollment_status
+              ?? '—'
+            )}
+
+            ·
+
+            GPA ${fmtGpa(
+              applicant.gpa
+            )}
+
+          </span>
+
+        </span>
+
+
+        <span class="ta-apps-slot-actions">
+
+          <button
+            type="button"
+            data-move="up"
+            data-index="${index}"
+            aria-label="Move ${esc(applicant.student_name)} up"
+            ${disableUp
+              ? 'disabled'
+              : ''}>
+
+            ▲
+
+          </button>
+
+
+          <button
+            type="button"
+            data-move="down"
+            data-index="${index}"
+            aria-label="Move ${esc(applicant.student_name)} down"
+            ${disableDown
+              ? 'disabled'
+              : ''}>
+
+            ▼
+
+          </button>
+
+
+          <button
+            type="button"
+            class="remove"
+            data-remove="${index}"
+            aria-label="Remove ${esc(applicant.student_name)} from ranking">
+
+            ×
+
+          </button>
+
+        </span>
+
+      </li>
+    `;
+  }
+
 
   function renderRanking() {
 
@@ -2286,154 +2110,120 @@ main#ta-apps.ta-apps{
     }
 
 
-    el.counter.textContent =
-      String(
-        current.ranking.length
+    current.ranking =
+      prioritizePhdRanking(
+        current.ranking,
+        current.byId
       );
 
 
-    if (
-      !current.ranking.length
-    ) {
+    const phdIds =
+      current.ranking.filter(
+        (id) =>
+          isPhdApplicant(
+            current.byId.get(id)
+          )
+      );
 
-      el.ranking.innerHTML = `
-        <li class="ta-apps-slot empty">
 
-          <span>
-            No applicants ranked yet.
-            Add applicants from the list on the left.
-          </span>
+    const otherIds =
+      current.ranking.filter(
+        (id) =>
+          !isPhdApplicant(
+            current.byId.get(id)
+          )
+      );
 
+
+    el.counter.textContent =
+      `${phdIds.length} PhD · ${current.ranking.length} Total`;
+
+
+    const parts =
+      [];
+
+
+    parts.push(`
+      <li class="ta-apps-ranking-divider">
+        <span>PhD Students</span>
+        <span class="ta-apps-ranking-divider-count">${phdIds.length}</span>
+      </li>
+    `);
+
+
+    if (phdIds.length) {
+
+      phdIds.forEach(
+        (id, groupIndex) => {
+
+          const index =
+            groupIndex;
+
+
+          parts.push(
+            renderRankingSlot(
+              id,
+              index,
+              groupIndex === 0,
+              groupIndex === phdIds.length - 1
+            )
+          );
+        }
+      );
+
+    } else {
+
+      parts.push(`
+        <li class="ta-apps-ranking-empty-group">
+          No PhD students ranked yet.
         </li>
-      `;
+      `);
+    }
 
-      return;
+
+    parts.push(`
+      <li class="ta-apps-ranking-divider secondary">
+        <span>Undergraduate / Masters</span>
+        <span class="ta-apps-ranking-divider-count">${otherIds.length}</span>
+      </li>
+    `);
+
+
+    if (otherIds.length) {
+
+      otherIds.forEach(
+        (id, groupIndex) => {
+
+          const index =
+            phdIds.length
+            + groupIndex;
+
+
+          parts.push(
+            renderRankingSlot(
+              id,
+              index,
+              groupIndex === 0,
+              groupIndex === otherIds.length - 1
+            )
+          );
+        }
+      );
+
+    } else {
+
+      parts.push(`
+        <li class="ta-apps-ranking-empty-group">
+          No Undergraduate or Masters students ranked yet.
+        </li>
+      `);
     }
 
 
     el.ranking.innerHTML =
-      current.ranking.map(
-        (id, index) => {
-
-          const applicant =
-            current.byId.get(id);
+      parts.join('');
 
 
-          if (!applicant) {
-            return '';
-          }
-
-
-          const href =
-            esc(
-              detailUrl(
-                id,
-                courseId
-              )
-            );
-
-
-          const slotClass =
-            id === justAdded
-              ? 'ta-apps-slot is-new'
-              : 'ta-apps-slot';
-
-
-          return `
-            <li class="${slotClass}">
-
-              <span class="ta-apps-slot-num">
-                ${index + 1}
-              </span>
-
-
-              <span class="ta-apps-slot-name">
-
-                <a
-                  class="ta-apps-link"
-                  href="${href}">
-
-                  ${esc(
-                    applicant.student_name
-                  )}
-
-                </a>
-
-
-                <span class="ta-apps-slot-meta">
-
-                  ${esc(
-                    applicant.enrollment_status
-                    ?? '—'
-                  )}
-
-                  ·
-
-                  ${esc(
-                    applicant.major
-                    ?? '—'
-                  )}
-
-                  ·
-
-                  GPA ${fmtGpa(
-                    applicant.gpa
-                  )}
-
-                </span>
-
-              </span>
-
-
-              <span class="ta-apps-slot-actions">
-
-                <button
-                  type="button"
-                  data-move="up"
-                  data-index="${index}"
-                  aria-label="Move ${esc(applicant.student_name)} up"
-                  ${index === 0
-                    ? 'disabled'
-                    : ''}>
-
-                  ▲
-
-                </button>
-
-
-                <button
-                  type="button"
-                  data-move="down"
-                  data-index="${index}"
-                  aria-label="Move ${esc(applicant.student_name)} down"
-                  ${index === current.ranking.length - 1
-                    ? 'disabled'
-                    : ''}>
-
-                  ▼
-
-                </button>
-
-
-                <button
-                  type="button"
-                  class="remove"
-                  data-remove="${index}"
-                  aria-label="Remove ${esc(applicant.student_name)} from ranking">
-
-                  ×
-
-                </button>
-
-              </span>
-
-            </li>
-          `;
-        }
-      ).join('');
-
-
-    // Scroll the list to the student who was just added.
     const fresh =
       el.ranking.querySelector(
         '.is-new'
@@ -2465,13 +2255,13 @@ main#ta-apps.ta-apps{
 
 
   /*
-   * VIEW TOGGLE
+   * APPLICATION VIEW
    */
 
   function updateViewText() {
 
     if (
-      viewMode === 'all'
+      isAllPhdMode()
     ) {
 
       el.heading.textContent =
@@ -2479,11 +2269,7 @@ main#ta-apps.ta-apps{
 
 
       el.help.textContent =
-        'Every student who applied to any of your courses this term. You can rank a student for this course only if they also applied to it.';
-
-
-      el.viewToggle.textContent =
-        'Show This Course Only';
+        'All PhD students in the application pool are shown. Preference Ranking shows how each student ranked this course; N/A means this course was not one of their ranked preferences.';
 
     } else {
 
@@ -2492,68 +2278,32 @@ main#ta-apps.ta-apps{
 
 
       el.help.textContent =
-        'These students specifically applied for this course. Click + Add to build your ranking on the right.'
-        + (
-          rankKnown()
-            ? ' Preference Ranking shows how the student ranked your course: 1 is their top choice, 2 is their second choice, and so on.'
-            : ''
-        );
-
-
-      el.viewToggle.textContent =
-        'Show All Applicants';
+        'These students specifically ranked this course. Click + Add to build your ranking on the right. Preference Ranking shows how the student ranked your course: 1 is their top choice, 2 is their second choice, and so on.';
     }
   }
 
 
-  async function setView(
-    mode
-  ) {
+  function syncApplicationMode() {
 
-    viewMode =
-      mode;
+    if (
+      isAllPhdMode()
+    ) {
+
+      el.filterProgram.value =
+        'phd';
+
+
+      el.filterProgram.disabled =
+        true;
+
+    } else {
+
+      el.filterProgram.disabled =
+        false;
+    }
 
 
     updateViewText();
-
-
-    if (!current) {
-      return;
-    }
-
-
-    if (
-      mode === 'all'
-    ) {
-
-      const needsBuild =
-        !allData
-          ? true
-          : allData.failed > 0;
-
-
-      if (needsBuild) {
-
-        el.applicants.textContent =
-          'Loading applicants…';
-
-
-        allData =
-          await buildAllApplicants();
-
-
-        // The professor switched back while this was loading.
-        if (
-          viewMode !== 'all'
-        ) {
-
-          return;
-        }
-      }
-    }
-
-
-    renderApplicants();
   }
 
 
@@ -2630,6 +2380,9 @@ main#ta-apps.ta-apps{
 
     el.filterApplication.value =
       DEFAULT_APPLICATION;
+
+
+    syncApplicationMode();
 
 
     el.filterTaken.checked =
@@ -2741,24 +2494,27 @@ main#ta-apps.ta-apps{
 
 
       const ranking =
-        [...saved.ranking]
-          .sort(
-            (first, second) =>
-              first.rank
-              - second.rank
-          )
-          .map(
-            (item) =>
-              Number(
-                item.application_id
-              )
-          )
-          .filter(
-            (applicationId) =>
-              byId.has(
-                applicationId
-              )
-          );
+        prioritizePhdRanking(
+          [...saved.ranking]
+            .sort(
+              (first, second) =>
+                first.rank
+                - second.rank
+            )
+            .map(
+              (item) =>
+                Number(
+                  item.application_id
+                )
+            )
+            .filter(
+              (applicationId) =>
+                byId.has(
+                  applicationId
+                )
+            ),
+          byId
+        );
 
 
       current = {
@@ -2862,6 +2618,13 @@ main#ta-apps.ta-apps{
             .push(id);
 
 
+          current.ranking =
+            prioritizePhdRanking(
+              current.ranking,
+              current.byId
+            );
+
+
           justAdded =
             id;
         }
@@ -2906,6 +2669,27 @@ main#ta-apps.ta-apps{
         if (
           newIndex
           >= current.ranking.length
+        ) {
+
+          return;
+        }
+
+
+        const currentApplicant =
+          current.byId.get(
+            current.ranking[index]
+          );
+
+
+        const otherApplicant =
+          current.byId.get(
+            current.ranking[newIndex]
+          );
+
+
+        if (
+          isPhdApplicant(currentApplicant)
+          !== isPhdApplicant(otherApplicant)
         ) {
 
           return;
@@ -2995,6 +2779,13 @@ main#ta-apps.ta-apps{
     saveNotes();
 
 
+    current.ranking =
+      prioritizePhdRanking(
+        current.ranking,
+        current.byId
+      );
+
+
     if (
       !current.ranking.length
     ) {
@@ -3056,22 +2847,25 @@ main#ta-apps.ta-apps{
 
 
       current.ranking =
-        [...saved.ranking]
-          .sort(
-            (first, second) =>
-              first.rank
-              - second.rank
-          )
-          .map(
-            (item) =>
-              Number(
-                item.application_id
-              )
-          )
-          .filter(
-            (id) =>
-              current.byId.has(id)
-          );
+        prioritizePhdRanking(
+          [...saved.ranking]
+            .sort(
+              (first, second) =>
+                first.rank
+                - second.rank
+            )
+            .map(
+              (item) =>
+                Number(
+                  item.application_id
+                )
+            )
+            .filter(
+              (id) =>
+                current.byId.has(id)
+            ),
+          current.byId
+        );
 
 
       current.notes =
@@ -3414,11 +3208,6 @@ main#ta-apps.ta-apps{
           '#ta-applicants-help'
         ),
 
-      viewToggle:
-        document.querySelector(
-          '#ta-view-toggle'
-        ),
-
       applicants:
         document.querySelector(
           '#ta-applicants'
@@ -3479,7 +3268,6 @@ main#ta-apps.ta-apps{
     }
 
 
-    // PhD students who applied to the course come first when the page opens.
     el.filterProgram.value =
       DEFAULT_PROGRAM;
 
@@ -3488,7 +3276,7 @@ main#ta-apps.ta-apps{
       DEFAULT_APPLICATION;
 
 
-    updateViewText();
+    syncApplicationMode();
 
 
     el.root.addEventListener(
@@ -3515,19 +3303,6 @@ main#ta-apps.ta-apps{
     );
 
 
-    el.viewToggle.addEventListener(
-      'click',
-      () => {
-
-        setView(
-          viewMode === 'all'
-            ? 'course'
-            : 'all'
-        );
-      }
-    );
-
-
     el.name.addEventListener(
       'input',
       renderApplicants
@@ -3542,7 +3317,12 @@ main#ta-apps.ta-apps{
 
     el.filterApplication.addEventListener(
       'change',
-      renderApplicants
+      () => {
+
+        syncApplicationMode();
+
+        renderApplicants();
+      }
     );
 
 
@@ -3559,7 +3339,6 @@ main#ta-apps.ta-apps{
     );
 
 
-    // Clear Filters removes every filter, including the PhD default.
     el.clearFilters.addEventListener(
       'click',
       () => {
@@ -3573,7 +3352,7 @@ main#ta-apps.ta-apps{
 
 
         el.filterApplication.value =
-          '';
+          'ranked';
 
 
         el.filterTaken.checked =
@@ -3587,6 +3366,8 @@ main#ta-apps.ta-apps{
         el.filterGpa.checked =
           false;
 
+
+        syncApplicationMode();
 
         renderApplicants();
       }
