@@ -125,6 +125,31 @@ class TAAS_Fake_Wpdb {
 	}
 
 	/**
+	 * Value get_var() returns
+	 *
+	 * @var mixed
+	 */
+	public $var = null;
+
+	/**
+	 * Every query passed to get_var(), in order
+	 *
+	 * @var string[]
+	 */
+	public $var_queries = array();
+
+	/**
+	 * Record the query and return the canned value
+	 *
+	 * @param string $query SQL.
+	 * @return mixed
+	 */
+	public function get_var( $query ) {
+		$this->var_queries[] = $query;
+		return $this->var;
+	}
+
+	/**
 	 * Every statement passed to query(), in order
 	 *
 	 * @var string[]

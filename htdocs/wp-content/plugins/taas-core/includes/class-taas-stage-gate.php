@@ -35,7 +35,7 @@ class TAAS_Stage_Gate {
 	);
 
 	/**
-	 * Patterns for routes every signed-in user may GET in any stage once the current cycle's matches are released
+	 * Patterns for routes every signed-in user may GET in any stage once the current cycle's matches are released to professors
 	 *
 	 * These let professors see their matches after their stage. Each route's
 	 * permission callback still decides which roles may read it.
@@ -135,7 +135,7 @@ class TAAS_Stage_Gate {
 			);
 		}
 
-		if ( $open_once_released && true === $cycle?->matches_released() ) {
+		if ( $open_once_released && true === $cycle?->professors_released() ) {
 			return null;
 		}
 

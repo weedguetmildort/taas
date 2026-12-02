@@ -405,9 +405,8 @@ final class TAAS_REST_Professor_Page_Controller extends TAAS_REST_Controller {
 				$cycle = ( new TAAS_Application_Cycle_Repository() )->current();
 
 				$is_released = null !== $cycle
-					&& $cycle->matches_released()
-					&& $course->course_semester === $cycle->cycle_semester
-					&& $course->course_year === $cycle->cycle_year;
+					&& $cycle->professors_released()
+					&& $cycle->is_term( $course->course_semester, $course->course_year );
 
 				if ( ! $is_released ) {
 					return new WP_Error(

@@ -442,8 +442,9 @@ One row per degree or program a student has completed or is completing, so a stu
 | 400 | `rest_invalid_param` | `match_status` is another value, or `assigned_hours` is under 1 when setting `Matched` |
 | 404 | `taas_not_found` | No such application |
 | 409 | `taas_application_withdrawn` | The application is withdrawn, so it can't be changed |
+| 409 | `taas_matches_released` | Setting `Pending` on an application whose term has been [released](#post-release-matches). `Matched` and `Rejected` are still allowed |
 
-The server does not compare a match to the recommendations, rankings, the course's remaining hours or the student's `available_hours`. This route does not send offers or notifications.
+The server does not compare a match to the recommendations, rankings, the course's remaining hours or the student's `available_hours`. This route does not send offers or notifications. A match changed after its emails were sent shows as `changed` in [GET: notifications](#get-notifications), so the admin can resend them.
 
 ## Matching
 
@@ -451,11 +452,12 @@ The admin decides every match. A match is not a separate record. It is an applic
 
 Professor rankings inform the admin but never block anything. A course with no rankings can still have its applicants matched.
 
-The admin works in three steps:
+The admin works in four steps:
 
 1. **Review recommendations** from the matching algorithm, after [running it](#post-run-the-matching-algorithm). These are only advice.
 2. **Make matches** with [PATCH /applications/{application_id}](#patch-make-change-or-undo-a-match-or-reject-an-applicant), recommended or not.
 3. **Finalize**, which rejects every application still `Pending`.
+4. **Release** the matches to professors and the results to students, which also emails them. See [POST: release matches](#post-release-matches) and [Notifications](#notifications).
 
 ### GET: recommended matches
 
@@ -741,6 +743,295 @@ Only this route rejects applications in bulk. `admin_matching` ending leaves app
 
 Running it again is safe, and rejects only what has become `Pending` since. A rejected application can still be changed with PATCH. This route does not send notifications.
 
+### Releasing matches
+
+Until the admin releases the current cycle's term, professors cannot read their matches ([GET: matched students](professor.md#get-matched-students) returns 403) and students see every application in the term as `Pending` ([student.md](student.md#get-one-application)). A release is never undone.
+
+The **release mode** decides how the admin releases:
+
+| `mode` | Releases |
+| --- | --- |
+| `together` (default) | Professors and students in one action, with `audience` `all` |
+| `professors_first` | Professors first (`audience` `professors`), then students in a second action (`audience` `students`). `all` still releases everyone not yet released |
+
+### GET: release state
+
+`GET /matching/release`
+
+**Response body:**
+
+```json
+{
+  "term": "Spring",
+  "year": 2027,
+  "mode": "together",
+  "professor_release_at": null,
+  "student_release_at": null,
+  "applications_pending": 0,
+  "next_audience": "all"
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `professor_release_at`, `student_release_at` | When each group was released, or `null` |
+| `applications_pending` | `Pending` applications in the term. Releasing needs 0 |
+| `next_audience` | What a release with no `audience` would release, or `null` once everyone is released |
+
+Returns 404 `taas_no_current_cycle` if no cycle has been set.
+
+### PATCH: change the release mode
+
+`PATCH /matching/release`
+
+**Request body:**
+
+```json
+{ "mode": "professors_first" }
+```
+
+**Response:** 200 OK with the release state, as GET: release state. Returns 400 `rest_invalid_param` for any other mode. The mode can change at any time. It only changes which audiences POST accepts.
+
+### POST: release matches
+
+`POST /matching/release`
+
+Releases the current cycle's term and, unless `notify` is `false`, queues the emails for everyone released, as [POST: send emails](#post-send-emails) would with no ids.
+
+**Request body (all optional):**
+
+```json
+{
+  "audience": "all",
+  "notify": true
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `audience` | `all`, `professors` or `students`. Defaults to `next_audience` |
+| `notify` | Default `true`. Ignored while email is off, so the release still happens |
+
+**Response:** 200 OK with the release state, plus:
+
+```json
+{
+  "mail_mode": "live",
+  "notifications": {
+    "queued": 42,
+    "unchanged": 0,
+    "in_progress": 0,
+    "not_found": { "course_ids": [], "student_ufids": [] }
+  }
+}
+```
+
+`notifications` is `null` when nothing was queued because `notify` was `false` or email is off.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `rest_invalid_param` | `audience` is another value |
+| 404 | `taas_no_current_cycle` | No cycle has been set |
+| 409 | `taas_matching_not_open` | `admin_matching` hasn't started. Unlike finalize, release still works after it ends |
+| 409 | `taas_matches_not_final` | Applications in the term are still `Pending`. Finalize first |
+| 409 | `taas_release_mode` | `professors` or `students` while the mode is `together` |
+| 409 | `taas_professors_not_released` | `students` before professors were released |
+
+Releasing a group again changes nothing and keeps its first date. Once released, an application can't be set back to `Pending`. Setting the cycle to a different term with PUT /application-cycle starts that term unreleased.
+
+## Notifications
+
+Emails tell professors and students about a released term's results:
+
+| Email | Recipient | Sent when |
+| --- | --- | --- |
+| `professor_course` | A course's professor, one per course | The course has at least one `Matched` application. It lists every TA, their email and hours |
+| `student_matched` | The student | They have at least one `Matched` application. It lists every course, its hours and instructor |
+| `student_not_selected` | The student | All their applications were `Rejected`. The wording is generic and kind, with no reasons |
+
+Students who withdrew every application get nothing, and neither do courses with no match. Emails are built from the current matches when they are sent, and go to the current `students` and `professors` email addresses.
+
+Sending is queued and rate-limited, and runs in the background. Nothing is sent while any of these hold, and `GET /notifications` lists them in `blockers`:
+
+| Blocker | Meaning |
+| --- | --- |
+| `mail_off` | Email is turned off on the server (`TAAS_MAIL_MODE`, see [notifications.md](../functionality/notifications.md#configuration)) |
+| `not_current_term` | The term asked about isn't the current cycle's |
+| `applications_pending` | Applications in the term are still `Pending` |
+| `professors_not_released`, `students_not_released` | That group's emails wait for its release |
+
+Each course and student has a **status**, from their latest email:
+
+| Status | Meaning |
+| --- | --- |
+| `not_sent` | No email yet, or only a test send to the redirect address |
+| `queued`, `sending` | On its way |
+| `sent` | The mail server accepted it, and the matches haven't changed since. Not proof it reached the inbox |
+| `changed` | Sent, but the matches changed afterwards, so it's out of date. Send again to fix |
+| `failed` | Not sent. `last.last_error` says why |
+
+### GET: notifications
+
+`GET /notifications`
+
+**Request params:** `term` and `year` (optional), defaulting to the current application cycle's term
+
+**Response body:**
+
+```json
+{
+  "term": "Spring",
+  "year": 2027,
+  "mail_mode": "live",
+  "rate_per_minute": 30,
+  "release_mode": "together",
+  "professor_release_at": "2026-12-10T15:00:00Z",
+  "student_release_at": "2026-12-10T15:00:00Z",
+  "applications_pending": 0,
+  "blockers": [],
+  "professors": { "total": 40, "not_sent": 0, "queued": 12, "sending": 0, "sent": 27, "changed": 1, "failed": 0 },
+  "students": { "total": 150, "not_sent": 0, "queued": 90, "sending": 0, "sent": 60, "changed": 0, "failed": 0 }
+}
+```
+
+`mail_mode` is `off`, `redirect` (every email goes to a test address) or `live`. The release dates are `null` for a term other than the current cycle's.
+
+### GET: professor emails by course
+
+`GET /notifications/courses`
+
+**Paginated:** yes, by `course_code`. **Request params:** `term` and `year` (optional)
+
+**Response body:**
+
+```json
+[
+  {
+    "course_id": 101,
+    "course_code": "COP3502C",
+    "course_name": "Programming Fundamentals 1",
+    "professor_name": "Dr. Smith",
+    "professor_email": "smith@ufl.edu",
+    "tas": 3,
+    "status": "sent",
+    "last": {
+      "notification_id": 17,
+      "kind": "professor_course",
+      "status": "sent",
+      "recipient_email": "smith@ufl.edu",
+      "attempts": 1,
+      "last_error": null,
+      "queued_at": "2026-12-10T15:00:00Z",
+      "sent_at": "2026-12-10T15:00:04Z"
+    }
+  }
+]
+```
+
+`last` is the course's latest email, or `null`.
+
+### GET: student emails
+
+`GET /notifications/students`
+
+**Paginated:** yes, by `student_name`. **Request params:** `term` and `year` (optional)
+
+**Response body:**
+
+```json
+[
+  {
+    "student_ufid": "12345678",
+    "student_name": "Jane Doe",
+    "student_email": "jane@ufl.edu",
+    "kind": "student_matched",
+    "courses": 2,
+    "status": "queued",
+    "last": null
+  }
+]
+```
+
+`kind` is the email the student would get now, and `courses` how many matches it lists. A student with a `Pending` application and no match isn't listed until it's decided.
+
+### POST: send emails
+
+`POST /notifications/send`
+
+Queues emails for the current cycle's term, then sends a first batch before responding. With no body, it queues every email not yet sent, or changed since, for every released group. This is the bulk "send all".
+
+**Request body (all optional):**
+
+```json
+{
+  "course_ids": [101],
+  "student_ufids": ["12345678"],
+  "resend": false
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `course_ids` | Only these courses' professor emails |
+| `student_ufids` | Only these students' emails |
+| `resend` | Send even when the last email sent says the same. Default `false`, which skips those |
+
+Sending one at a time is `course_ids` or `student_ufids` with one id. An email already queued or sending is never queued twice.
+
+**Response:** 200 OK:
+
+```json
+{
+  "term": "Spring",
+  "year": 2027,
+  "queued": 1,
+  "unchanged": 0,
+  "in_progress": 0,
+  "not_found": { "course_ids": [], "student_ufids": [] },
+  "progress": { "state": "sent", "sent": 1, "failed": 0, "retrying": 0, "cancelled": 0, "remaining": 0 }
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `unchanged` | Skipped: already sent and unchanged |
+| `in_progress` | Skipped: already queued or sending |
+| `not_found` | Ids with no email: a course with no match, or a student with no decided application in the term |
+| `progress` | The first batch, as POST: send the next batch returns |
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `rest_invalid_param` | `course_ids` or `student_ufids` isn't a list of valid ids |
+| 404 | `taas_no_current_cycle` | No cycle has been set |
+| 409 | `taas_mail_off` | Email is turned off on the server |
+| 409 | `taas_matches_not_final` | Applications in the term are still `Pending` |
+| 409 | `taas_not_released` | Nothing is released, or ids were sent for a group that isn't |
+
+### POST: send the next batch
+
+`POST /notifications/process`
+
+Sends the next batch of queued emails. The queue also runs in the background through WP-Cron, so this is for the admin page to call every few seconds while it shows progress. Calling it from several places at once is safe.
+
+**Response:** 200 OK:
+
+```json
+{ "state": "sent", "sent": 30, "failed": 0, "retrying": 0, "cancelled": 0, "remaining": 120 }
+```
+
+| `state` | Meaning |
+| --- | --- |
+| `sent` | A batch was attempted. See the counts |
+| `idle` | Nothing is queued |
+| `throttled` | This minute's sending limit is used up. Try again shortly |
+| `waiting` | Emails are queued but waiting to retry after a mail server error |
+| `busy` | Another request is sending right now |
+| `blocked` | Applications in the term are still `Pending` |
+| `off` | Email is turned off on the server |
+| `no_cycle` | No cycle is set, so anything queued was cancelled |
+
+`retrying` counts emails the mail server failed to take, which are retried later with growing delays (1, 5, 15, then 60 minutes, five attempts in all). A batch stops at the first such failure. `failed` counts emails that won't be retried: a bad or rejected address, or five failed attempts.
+
 ## Exports
 
 ### GET: export a CSV
@@ -842,6 +1133,9 @@ Changes to these routes, newest first.
 
 | Date | Route | Change |
 | --- | --- | --- |
+| 2026-12-02 | `GET`, `PATCH`, `POST /matching/release` | Added |
+| 2026-12-02 | `GET /notifications`, `GET /notifications/courses`, `GET /notifications/students`, `POST /notifications/send`, `POST /notifications/process` | Added |
+| 2026-12-02 | `PATCH /applications/{application_id}` | Returns 409 `taas_matches_released` for `Pending` once the term is released |
 | 2026-11-30 | `GET /exports/{type}` | Added the `students` and `ta-applications` exports |
 | 2026-11-15 | `GET /exports/{type}` | Added |
 | 2026-11-12 | `POST /matching/run` | Added |

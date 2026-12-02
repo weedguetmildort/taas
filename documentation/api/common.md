@@ -60,11 +60,15 @@ A cycle is one term's run through four stages. The admin controls the stages by 
       "end_at": "2026-12-07T04:59:59Z"
     },
     "admin_matching": null
-  }
+  },
+  "professor_release_at": null,
+  "student_release_at": null
 }
 ```
 
 Returns 404 `taas_no_current_cycle` if no cycle has been set.
+
+`professor_release_at` and `student_release_at` are when the admin released the term's matches to professors and its results to students, or `null` until then. See [POST: release matches](admin.md#post-release-matches).
 
 `term` and `year` fill the `<TERM> <YEAR>` headings. `stages` lists every currently open stage and determines access. `stage` is retained for older clients as the latest-starting active stage, or `null` if none are open. Stages may overlap or have gaps.
 
@@ -206,6 +210,7 @@ Changes to these routes, newest first.
 
 | Date | Route | Change |
 | --- | --- | --- |
+| 2026-12-02 | `GET /application-cycle` | Added `professor_release_at` and `student_release_at` |
 | 2026-11-04 | `GET /status` | Added `shibboleth.is_student` |
 | 2026-11-04 | `GET /me` | Every flag is `true` for WordPress administrators |
 | 2026-11-03 | `GET /status` | Replaced `role` with `roles`, and added `shibboleth` for the admin |

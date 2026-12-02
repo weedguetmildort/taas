@@ -117,6 +117,25 @@ class StageGateTest extends TestCase {
 		$this->assertSame( 'untouched', self::enforce() );
 	}
 
+	public function test_professors_read_their_matches_in_any_stage_once_released_to_them(): void {
+		$_GET['taas_role'] = 'instructor';
+		$this->set_stage( TAAS_Cycle_Stage::Admin_Matching );
+
+		$this->assertSame( 'taas_stage_closed', self::enforce( '/taas/v1/professor/courses/12/matches' )->get_error_code() );
+
+		// Releasing to students alone does not open the professor routes
+		$this->db->row['student_release_at'] = '2020-06-01 00:00:00';
+		$this->assertSame( 'taas_stage_closed', self::enforce( '/taas/v1/professor/courses/12/matches' )->get_error_code() );
+
+		$this->db->row['professor_release_at'] = '2020-06-01 00:00:00';
+		$this->assertSame( 'untouched', self::enforce( '/taas/v1/professor/courses/12/matches' ) );
+		$this->assertSame( 'untouched', self::enforce( '/taas/v1/professor/courses' ) );
+
+		// Only those two reads open: the rest of the professor routes keep to professor_ranking
+		$this->assertSame( 'taas_stage_closed', self::enforce( '/taas/v1/professor/courses/12/applications' )->get_error_code() );
+		$this->assertSame( 'taas_stage_closed', self::enforce( '/taas/v1/professor/courses/12/ranking', 'POST' )->get_error_code() );
+	}
+
 	public function test_non_admins_are_closed_out_when_no_stage_is_active(): void {
 		$_GET['taas_role'] = 'student';
 		$this->set_stage( null );

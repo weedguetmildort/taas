@@ -17,6 +17,10 @@ defined( 'ABSPATH' ) || exit;
  * $stage_dates holds only the stages that have dates, keyed by stage label, as
  * array{start_at: ?DateTimeImmutable, end_at: ?DateTimeImmutable}. All dates are UTC.
  * Active stages are not stored: each stage is open according to its own dates.
+ *
+ * The release dates record when the admin released the term's matches to
+ * professors and its results to students. Null means not released yet. A release
+ * is never undone, and only TAAS_REST_Matching_Controller::release() sets one.
  */
 final class TAAS_Application_Cycle {
 
@@ -33,15 +37,19 @@ final class TAAS_Application_Cycle {
 	/**
 	 * Create an application cycle row.
 	 *
-	 * @param TAAS_Semester $cycle_semester Semester of the cycle.
-	 * @param int           $cycle_year     Year of the cycle.
-	 * @param array         $stage_dates    Dates by stage label, see the class docblock.
+	 * @param TAAS_Semester          $cycle_semester       Semester of the cycle.
+	 * @param int                    $cycle_year           Year of the cycle.
+	 * @param array                  $stage_dates          Dates by stage label, see the class docblock.
+	 * @param DateTimeImmutable|null $professor_release_at When matches were released to professors, or null.
+	 * @param DateTimeImmutable|null $student_release_at   When results were released to students, or null.
 	 * @throws InvalidArgumentException If the year is invalid.
 	 */
 	public function __construct(
 		public readonly TAAS_Semester $cycle_semester,
 		public readonly int $cycle_year,
 		public readonly array $stage_dates = array(),
+		public readonly ?DateTimeImmutable $professor_release_at = null,
+		public readonly ?DateTimeImmutable $student_release_at = null,
 	) {
 		TAAS_Guard::year( 'cycle_year', $cycle_year );
 	}
@@ -78,7 +86,9 @@ final class TAAS_Application_Cycle {
 		return new self(
 			$semester,
 			TAAS_Cast::int( $r['cycle_year'] ?? 0 ),
-			$dates
+			$dates,
+			TAAS_Cast::utc_datetime_or_null( $r['professor_release_at'] ?? null ),
+			TAAS_Cast::utc_datetime_or_null( $r['student_release_at'] ?? null )
 		);
 	}
 
@@ -162,14 +172,87 @@ final class TAAS_Application_Cycle {
 	 *
 	 * Once released, professors can read their courses and matches in any stage.
 	 *
-	 * TODO: Wire this to the admin's release trigger once it exists, such as a
-	 * release timestamp on this row that the trigger sets. Until then matches are
-	 * never released, so professors cannot see them.
-	 *
+	 * @param DateTimeImmutable|null $now Time to check; null for the real clock.
 	 * @return bool
 	 */
-	public function matches_released(): bool {
-		return false;
+	public function professors_released( ?DateTimeImmutable $now = null ): bool {
+		return null !== $this->professor_release_at
+			&& $this->professor_release_at <= ( $now ?? new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+	}
+
+	/**
+	 * Whether the admin has released this cycle's results to students.
+	 *
+	 * Until then students see every application in this cycle's term as Pending.
+	 *
+	 * @param DateTimeImmutable|null $now Time to check; null for the real clock.
+	 * @return bool
+	 */
+	public function students_released( ?DateTimeImmutable $now = null ): bool {
+		return null !== $this->student_release_at
+			&& $this->student_release_at <= ( $now ?? new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+	}
+
+	/**
+	 * Whether this cycle is for the given term.
+	 *
+	 * @param TAAS_Semester $semester Semester to compare.
+	 * @param int           $year     Year to compare.
+	 * @return bool
+	 */
+	public function is_term( TAAS_Semester $semester, int $year ): bool {
+		return $semester === $this->cycle_semester && $year === $this->cycle_year;
+	}
+
+	/**
+	 * Whether a stage's start_at has come, whether or not it has ended since.
+	 *
+	 * @param TAAS_Cycle_Stage       $stage Stage to check.
+	 * @param DateTimeImmutable|null $now   Time to check; null for the real clock.
+	 * @return bool
+	 */
+	public function has_stage_started( TAAS_Cycle_Stage $stage, ?DateTimeImmutable $now = null ): bool {
+		$start = $this->stage_dates[ $stage->label() ]['start_at'] ?? null;
+
+		return null !== $start && $start <= ( $now ?? new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+	}
+
+	/**
+	 * A copy with new stage dates, or for a new term, keeping the releases only when the term stays the same.
+	 *
+	 * @param TAAS_Semester $semester    Semester of the new cycle.
+	 * @param int           $year        Year of the new cycle.
+	 * @param array         $stage_dates Dates by stage label, see the class docblock.
+	 * @return self
+	 */
+	public function with_schedule( TAAS_Semester $semester, int $year, array $stage_dates ): self {
+		$same_term = $this->is_term( $semester, $year );
+
+		return new self(
+			$semester,
+			$year,
+			$stage_dates,
+			$same_term ? $this->professor_release_at : null,
+			$same_term ? $this->student_release_at : null
+		);
+	}
+
+	/**
+	 * A copy with the given audiences released at $now. An audience already released keeps its first date.
+	 *
+	 * @param bool              $professors Release matches to professors.
+	 * @param bool              $students   Release results to students.
+	 * @param DateTimeImmutable $now        Release time, UTC.
+	 * @return self
+	 */
+	public function with_release( bool $professors, bool $students, DateTimeImmutable $now ): self {
+		return new self(
+			$this->cycle_semester,
+			$this->cycle_year,
+			$this->stage_dates,
+			$this->professor_release_at ?? ( $professors ? $now : null ),
+			$this->student_release_at ?? ( $students ? $now : null )
+		);
 	}
 
 	/**
@@ -190,6 +273,9 @@ final class TAAS_Application_Cycle {
 			$row[ $stage->label() . '_start_at' ] = ( $dates['start_at'] ?? null )?->format( 'Y-m-d H:i:s' );
 			$row[ $stage->label() . '_end_at' ]   = ( $dates['end_at'] ?? null )?->format( 'Y-m-d H:i:s' );
 		}
+
+		$row['professor_release_at'] = $this->professor_release_at?->format( 'Y-m-d H:i:s' );
+		$row['student_release_at']   = $this->student_release_at?->format( 'Y-m-d H:i:s' );
 
 		return $row;
 	}
@@ -214,11 +300,13 @@ final class TAAS_Application_Cycle {
 		}
 
 		return array(
-			'term'        => $this->cycle_semester->label(),
-			'year'        => $this->cycle_year,
-			'stage'       => $this->active_stage( $now )?->label(),
-			'stages'      => array_map( static fn( TAAS_Cycle_Stage $stage ) => $stage->label(), $this->active_stages( $now ) ),
-			'stage_dates' => $stage_dates,
+			'term'                 => $this->cycle_semester->label(),
+			'year'                 => $this->cycle_year,
+			'stage'                => $this->active_stage( $now )?->label(),
+			'stages'               => array_map( static fn( TAAS_Cycle_Stage $stage ) => $stage->label(), $this->active_stages( $now ) ),
+			'stage_dates'          => $stage_dates,
+			'professor_release_at' => $this->professor_release_at?->format( self::API_DATE_FORMAT ),
+			'student_release_at'   => $this->student_release_at?->format( self::API_DATE_FORMAT ),
 		);
 	}
 }

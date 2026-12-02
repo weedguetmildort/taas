@@ -21,6 +21,17 @@ This is not intended to replace project management and tickets, but rather to no
 
 - **Weekly hours formula:** make it customizable by the admin. It stays in `taas_calc_weekly_hours()` in `func-matching.php` until then. Its location and how to edit it are documented in [matching.md](functionality/matching.md) (section 1 of "How it works").
 
+## Notifications
+
+How release and the emails work is in [notifications.md](functionality/notifications.md).
+
+- **Sender address:** waiting on UF/CISE IT for a `ufl.edu` sender (such as `taas-noreply@cise.ufl.edu`), authorized for this server so it passes SPF and DKIM, plus its rate limit. Then set `TAAS_MAIL_FROM`, `TAAS_MAIL_REPLY_TO`, `TAAS_MAIL_RATE_PER_MINUTE` and, if IT gives an SMTP relay, `TAAS_SMTP_*` in the server's `wp-config.php`. Test with `TAAS_MAIL_MODE` `redirect` first, then `live`. Production stays `off` until then.
+- **Admin UI:** a panel for the progress, Finalize, Release & notify (labelled by release mode), the release mode setting, and per-course and per-student Send/Resend with statuses. The routes all exist. Coordinate where it goes with `feat/hooking-up-the-matching-algorithm`, which builds the matching page.
+- **Undeliverable addresses:** when an email fails because of its address, pause that person's emails and ask them to update their address on their dashboard the next time they sign in, then resend once the email verification at sign-in (being built separately) confirms a new one. Agree on the hook that verification fires.
+- **Bounces:** `sent` only means the mail server took the email. A bounce that comes back later isn't read. Reading the sender mailbox (IMAP or Microsoft Graph, if IT allows) and matching `X-TAAS-Notification-Id` would mark those failed.
+- **Courses with no match:** they get no email. Decide whether their professor should get a "no TAs this term" email.
+- **Professor link:** professor emails link to the professor home page, since no page shows a professor's matches yet. Point them at that page once it exists.
+
 ## Students and HR
 
 - **PhD applications:** create all of a PhD student's applications on their behalf, as part of the student layer.

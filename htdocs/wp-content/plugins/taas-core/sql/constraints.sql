@@ -88,3 +88,24 @@ ALTER TABLE {prefix}match_recommendations
 	ADD CONSTRAINT fk_recommendations_student
 	FOREIGN KEY (student_ufid) REFERENCES {prefix}students(student_ufid)
 	ON DELETE CASCADE;
+
+-- Notifications are a history of emails about a course or a student, so they
+-- follow what they are about
+ALTER TABLE {prefix}notifications
+	ADD CONSTRAINT fk_notifications_course
+	FOREIGN KEY (course_id) REFERENCES {prefix}courses(course_id)
+	ON DELETE CASCADE;
+
+ALTER TABLE {prefix}notifications
+	ADD CONSTRAINT fk_notifications_student
+	FOREIGN KEY (student_ufid) REFERENCES {prefix}students(student_ufid)
+	ON DELETE CASCADE;
+
+-- Only the kinds and statuses TAAS_Notification_Kind and TAAS_Notification_Status know
+ALTER TABLE {prefix}notifications
+	ADD CONSTRAINT chk_notifications_kind
+	CHECK (kind IN ('professor_course', 'student_matched', 'student_not_selected'));
+
+ALTER TABLE {prefix}notifications
+	ADD CONSTRAINT chk_notifications_status
+	CHECK (status IN ('queued', 'sending', 'sent', 'redirected', 'failed', 'cancelled'));

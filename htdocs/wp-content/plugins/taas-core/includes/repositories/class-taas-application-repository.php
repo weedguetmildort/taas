@@ -544,6 +544,88 @@ final class TAAS_Application_Repository extends TAAS_Repository {
 	}
 
 	/**
+	 * Every non-withdrawn application in a term, with what the match emails need.
+	 *
+	 * Uses the current students and professors rows, not the term's submission
+	 * snapshot, so emails go to today's addresses.
+	 *
+	 * @param TAAS_Semester $semester Term's semester.
+	 * @param int           $year     Term's year.
+	 * @return array<int, array{student_ufid: string, student_name: string, student_email: string, match_status: int, assigned_hours: int, course_id: int, course_code: string, course_name: string, weekly_hours: ?int, professor_name: string, professor_email: string}>
+	 * @throws RuntimeException If the query fails.
+	 */
+	public function notification_rows( TAAS_Semester $semester, int $year ): array {
+		global $wpdb;
+
+		$rows = $this->select_rows(
+			$wpdb->prepare(
+				'SELECT a.student_ufid, s.student_name, s.student_email, a.match_status, a.assigned_hours,'
+				. ' c.course_id, c.course_code, c.course_name, c.weekly_hours, p.professor_name, p.professor_email'
+				. ' FROM %i a'
+				. ' INNER JOIN %i s ON s.student_ufid = a.student_ufid'
+				. ' INNER JOIN %i c ON c.course_id = a.applied_course_id'
+				. ' INNER JOIN %i p ON p.professor_id = c.professor_id'
+				. ' WHERE c.course_semester = %d AND c.course_year = %d AND a.match_status <> %d'
+				. ' ORDER BY c.course_code, c.course_name, s.student_name, a.application_id',
+				$this->table(),
+				TAAS_Schema::table( 'students' ),
+				TAAS_Schema::table( 'courses' ),
+				TAAS_Schema::table( 'professors' ),
+				$semester->value,
+				$year,
+				TAAS_Match_Status::Withdrawn->value
+			)
+		);
+
+		return array_map(
+			static fn( array $r ) => array(
+				'student_ufid'    => (string) $r['student_ufid'],
+				'student_name'    => (string) $r['student_name'],
+				'student_email'   => (string) $r['student_email'],
+				'match_status'    => TAAS_Cast::int( $r['match_status'] ),
+				'assigned_hours'  => TAAS_Cast::int( $r['assigned_hours'] ),
+				'course_id'       => TAAS_Cast::int( $r['course_id'] ),
+				'course_code'     => (string) $r['course_code'],
+				'course_name'     => (string) $r['course_name'],
+				'weekly_hours'    => TAAS_Cast::int_or_null( $r['weekly_hours'] ),
+				'professor_name'  => (string) $r['professor_name'],
+				'professor_email' => (string) $r['professor_email'],
+			),
+			$rows
+		);
+	}
+
+	/**
+	 * Whether an application is in the current cycle's term and that term has been released to anyone.
+	 *
+	 * One query, so the check and the cycle it reads cannot disagree.
+	 *
+	 * @param int $application_id Application id.
+	 * @return bool
+	 * @throws RuntimeException If the query fails.
+	 */
+	public function in_released_term( int $application_id ): bool {
+		global $wpdb;
+
+		$released = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i a'
+				. ' INNER JOIN %i c ON c.course_id = a.applied_course_id'
+				. ' INNER JOIN %i y ON y.cycle_semester = c.course_semester AND y.cycle_year = c.course_year'
+				. ' WHERE a.application_id = %d AND (y.professor_release_at IS NOT NULL OR y.student_release_at IS NOT NULL)',
+				$this->table(),
+				TAAS_Schema::table( 'courses' ),
+				TAAS_Schema::table( 'application_cycle' ),
+				$application_id
+			)
+		);
+
+		$this->check_error();
+
+		return (int) $released > 0;
+	}
+
+	/**
 	 * Every application in a term the matching algorithm should consider: those still Pending or already Matched.
 	 *
 	 * @param TAAS_Semester $semester Semester to match.

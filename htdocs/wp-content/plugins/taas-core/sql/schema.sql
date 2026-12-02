@@ -166,5 +166,34 @@ CREATE TABLE {prefix}application_cycle (
 	professor_ranking_end_at datetime DEFAULT NULL,
 	admin_matching_start_at datetime DEFAULT NULL,
 	admin_matching_end_at datetime DEFAULT NULL,
+	professor_release_at datetime DEFAULT NULL,         -- when the admin released this term's matches to professors, NULL = not yet
+	student_release_at datetime DEFAULT NULL,           -- when the admin released this term's results to students, NULL = not yet
 	PRIMARY KEY  (cycle_id)
+);
+
+-- Match notifications: one row per email the admin queued about a term's results.
+-- Rows are kept after sending as a history; a target's latest row is its current state.
+-- A professor_course row is about course_id (the email goes to its professor); a
+-- student_* row is about student_ufid. The other id column is NULL.
+CREATE TABLE {prefix}notifications (
+	notification_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+	kind varchar(20) NOT NULL,                          -- professor_course, student_matched, student_not_selected
+	semester tinyint unsigned NOT NULL,                 -- TAAS_Semester enum, same values as courses.course_semester
+	year year NOT NULL,
+	course_id bigint(20) unsigned DEFAULT NULL,
+	student_ufid varchar(8) DEFAULT NULL,
+	status varchar(10) NOT NULL,                        -- queued, sending, sent, redirected, failed, cancelled
+	recipient_email varchar(255) DEFAULT NULL,          -- address the email went to, filled in when it is sent
+	content_hash char(64) DEFAULT NULL,                 -- sha256 of what the email said, to spot later changes
+	attempts tinyint unsigned NOT NULL DEFAULT 0,
+	last_error varchar(1000) DEFAULT NULL,
+	queued_by bigint(20) unsigned DEFAULT NULL,         -- WordPress user id of the admin who queued it
+	queued_at datetime NOT NULL,
+	next_attempt_at datetime DEFAULT NULL,              -- NULL = as soon as possible
+	last_attempt_at datetime DEFAULT NULL,
+	sent_at datetime DEFAULT NULL,
+	PRIMARY KEY  (notification_id),
+	KEY term_status (semester,year,status),
+	KEY course_id (course_id),
+	KEY student_ufid (student_ufid)
 );

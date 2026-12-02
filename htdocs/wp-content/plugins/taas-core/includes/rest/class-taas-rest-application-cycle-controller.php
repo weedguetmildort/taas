@@ -18,6 +18,9 @@ defined( 'ABSPATH' ) || exit;
  * Only the admin may write. The dates alone decide each active stage, so the admin
  * starts, ends or reopens a stage by changing them. One stage ending never starts
  * the next: only that stage's own start_at does.
+ *
+ * Neither write changes the release dates, which POST /matching/release sets. A PUT
+ * for a different term clears them, since the new term's matches are not released.
  */
 final class TAAS_REST_Application_Cycle_Controller extends TAAS_REST_Controller {
 
@@ -108,15 +111,22 @@ final class TAAS_REST_Application_Cycle_Controller extends TAAS_REST_Controller 
 					return $schedule_error;
 				}
 
-				$cycle = new TAAS_Application_Cycle(
-					TAAS_Semester::try_from_label( (string) $request['term'] ),
-					(int) $request['year'],
-					$dates
+				$semester = TAAS_Semester::try_from_label( (string) $request['term'] );
+				$year     = (int) $request['year'];
+
+				// Releases belong to a term: setting the same term again keeps them, a new term starts unreleased.
+				return TAAS_Transaction::run(
+					function () use ( $semester, $year, $dates ) {
+						$current = $this->cycles->current( true );
+						$cycle   = null === $current
+							? new TAAS_Application_Cycle( $semester, $year, $dates )
+							: $current->with_schedule( $semester, $year, $dates );
+
+						$this->cycles->save( $cycle );
+
+						return $cycle->to_response();
+					}
 				);
-
-				$this->cycles->save( $cycle );
-
-				return $cycle->to_response();
 			}
 		);
 	}
@@ -157,11 +167,7 @@ final class TAAS_REST_Application_Cycle_Controller extends TAAS_REST_Controller 
 							return $schedule_error;
 						}
 
-						$cycle = new TAAS_Application_Cycle(
-							$current->cycle_semester,
-							$current->cycle_year,
-							$dates
-						);
+						$cycle = $current->with_schedule( $current->cycle_semester, $current->cycle_year, $dates );
 
 						$this->cycles->save( $cycle );
 

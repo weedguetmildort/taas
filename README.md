@@ -30,6 +30,8 @@ docker compose up -d
 ```
 
 - Site: <http://localhost:8080>. Database for GUI tools: `127.0.0.1:3307`
+- Email: every email WordPress sends locally lands in Mailpit,
+  <http://localhost:8025>, never a real inbox
 - `TAAS_LOCAL_DEV` mocks Shibboleth. Set the role with `TAAS_LOCAL_DEV_USER`
   in `.env`, or add `?taas_role=instructor` to any URL
 - Activating `taas-core` creates the tables, constraints and pages, and
@@ -112,6 +114,10 @@ version exactly, e.g. `v0.7.8.8.2.4`.
 5. Deploy by hand with the steps in the release. Run
    `composer install --no-dev --prefer-dist --no-interaction` in the server's
    repository root to install the locked XLSX dependency outside the web root.
+
+Match emails stay off on the server until `TAAS_MAIL_MODE` and the sender
+settings are added to its `wp-config.php`. See
+[notifications.md](documentation/functionality/notifications.md#configuration).
 
 A tag pushed by hand still drafts a release, but it must match the committed
 version or the workflow fails.
