@@ -10,7 +10,18 @@
     { "student_ufid": "20000003", "student_name": "Sam Ortiz", "student_email": "sortiz@ufl.edu" },
     { "student_ufid": "20000004", "student_name": "Maya Chen", "student_email": "mchen@ufl.edu" },
     { "student_ufid": "20000005", "student_name": "Devon Carter", "student_email": "dcarter@ufl.edu" },
-    { "student_ufid": "20000006", "student_name": "Lena Park", "student_email": "lpark@ufl.edu" }
+    { "student_ufid": "20000006", "student_name": "Lena Park", "student_email": "lpark@ufl.edu" },
+    { "student_ufid": "20000007", "student_name": "Aisha Rahman", "student_email": "arahman@ufl.edu" },
+    { "student_ufid": "20000008", "student_name": "Wei Zhang", "student_email": "wzhang@ufl.edu" },
+    { "student_ufid": "20000009", "student_name": "Carlos Mendez", "student_email": "cmendez@ufl.edu" },
+    { "student_ufid": "20000010", "student_name": "Hannah Kim", "student_email": "hkim@ufl.edu" },
+    { "student_ufid": "20000011", "student_name": "Omar Haddad", "student_email": "ohaddad@ufl.edu" },
+    { "student_ufid": "20000012", "student_name": "Sofia Rossi", "student_email": "srossi@ufl.edu" },
+    { "student_ufid": "20000013", "student_name": "Liam Foster", "student_email": "lfoster@ufl.edu" },
+    { "student_ufid": "20000014", "student_name": "Nadia Petrova", "student_email": "npetrova@ufl.edu" },
+    { "student_ufid": "20000015", "student_name": "Ethan Brooks", "student_email": "ebrooks@ufl.edu" },
+    { "student_ufid": "20000016", "student_name": "Grace Liu", "student_email": "gliu@ufl.edu" },
+    { "student_ufid": "20000017", "student_name": "Noah Williams", "student_email": "nwilliams@ufl.edu" }
   ],
   "student_profiles": [
     {
@@ -93,6 +104,167 @@
       "fws_award_letter_url": null,
       "has_ta_experience": 1,
       "country_code": "KR"
+    },
+    {
+      "student_ufid": "20000007",
+      "phone": "3525550107",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Science",
+      "gpa": 3.95,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 1,
+      "country_code": "BD",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000008",
+      "phone": "3525550108",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Engineering",
+      "gpa": 3.88,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 0,
+      "country_code": "CN",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000009",
+      "phone": "3525550109",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Science",
+      "gpa": 3.71,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 1,
+      "country_code": "MX",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000010",
+      "phone": "3525550110",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Science",
+      "gpa": 3.62,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 0,
+      "country_code": "KR",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000011",
+      "phone": "3525550111",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Engineering",
+      "gpa": 3.79,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 1,
+      "country_code": "EG",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000012",
+      "phone": "3525550112",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Science",
+      "gpa": 3.55,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 0,
+      "country_code": "IT",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000013",
+      "phone": "3525550113",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Science",
+      "gpa": 3.45,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 0,
+      "country_code": "US",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000014",
+      "phone": "3525550114",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Information Systems",
+      "gpa": 3.3,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 0,
+      "country_code": "RU",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000015",
+      "phone": "3525550115",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 20,
+      "major": "Computer Science",
+      "gpa": 3.85,
+      "enrollment_status": 3,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 1,
+      "country_code": "US",
+      "eap5836_status": 1,
+      "eap5837_status": 1
+    },
+    {
+      "student_ufid": "20000016",
+      "phone": "3525550116",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 10,
+      "major": "Computer Science",
+      "gpa": 3.6,
+      "enrollment_status": 2,
+      "fws_eligibility": "no",
+      "fws_award_letter_url": null,
+      "has_ta_experience": 0,
+      "country_code": "CN"
+    },
+    {
+      "student_ufid": "20000017",
+      "phone": "3525550117",
+      "admitted_semester": "Fall 2025",
+      "available_hours": 10,
+      "major": "Computer Science",
+      "gpa": 3.1,
+      "enrollment_status": 1,
+      "fws_eligibility": "yes",
+      "fws_award_letter_url": "https://example.com/fws/awards/nwilliams-fall-2026.pdf",
+      "has_ta_experience": 0,
+      "country_code": "US"
     }
   ],
   "academic_background": [
@@ -103,7 +275,28 @@
     { "student_ufid": "20000004", "university": "University of Florida", "degree_type": 2, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.55 },
     { "student_ufid": "20000005", "university": "University of Florida", "degree_type": 2, "major": "Information Systems", "grad_date": "2027-12-01", "gpa": 3.2 },
     { "student_ufid": "20000006", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2026-12-01", "gpa": 3.9 },
-    { "student_ufid": "20000006", "university": "Seoul National University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-02-01", "gpa": 3.8 }
+    { "student_ufid": "20000006", "university": "Seoul National University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-02-01", "gpa": 3.8 },
+    { "student_ufid": "20000007", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.95 },
+    { "student_ufid": "20000007", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-05-01", "gpa": 3.85 },
+    { "student_ufid": "20000008", "university": "University of Florida", "degree_type": 3, "major": "Computer Engineering", "grad_date": "2027-05-01", "gpa": 3.88 },
+    { "student_ufid": "20000008", "university": "Previous University", "degree_type": 2, "major": "Computer Engineering", "grad_date": "2023-05-01", "gpa": 3.78 },
+    { "student_ufid": "20000009", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.71 },
+    { "student_ufid": "20000009", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-05-01", "gpa": 3.61 },
+    { "student_ufid": "20000010", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.62 },
+    { "student_ufid": "20000010", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-05-01", "gpa": 3.52 },
+    { "student_ufid": "20000011", "university": "University of Florida", "degree_type": 3, "major": "Computer Engineering", "grad_date": "2027-05-01", "gpa": 3.79 },
+    { "student_ufid": "20000011", "university": "Previous University", "degree_type": 2, "major": "Computer Engineering", "grad_date": "2023-05-01", "gpa": 3.69 },
+    { "student_ufid": "20000012", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.55 },
+    { "student_ufid": "20000012", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-05-01", "gpa": 3.45 },
+    { "student_ufid": "20000013", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.45 },
+    { "student_ufid": "20000013", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-05-01", "gpa": 3.35 },
+    { "student_ufid": "20000014", "university": "University of Florida", "degree_type": 3, "major": "Information Systems", "grad_date": "2027-05-01", "gpa": 3.3 },
+    { "student_ufid": "20000014", "university": "Previous University", "degree_type": 2, "major": "Information Systems", "grad_date": "2023-05-01", "gpa": 3.2 },
+    { "student_ufid": "20000015", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.85 },
+    { "student_ufid": "20000015", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2023-05-01", "gpa": 3.75 },
+    { "student_ufid": "20000016", "university": "University of Florida", "degree_type": 3, "major": "Computer Science", "grad_date": "2027-05-01", "gpa": 3.6 },
+    { "student_ufid": "20000016", "university": "Previous University", "degree_type": 2, "major": "Computer Science", "grad_date": "2024-05-01", "gpa": 3.5 },
+    { "student_ufid": "20000017", "university": "University of Florida", "degree_type": 2, "major": "Computer Science", "grad_date": "2028-05-01", "gpa": 3.1 }
   ],
   "student_submissions": [
     {
@@ -159,6 +352,72 @@
       "semester": 1,
       "year": 2026,
       "submitted_details": "{\"student_name\":\"Lena Park\",\"student_email\":\"lpark@ufl.edu\",\"profile\":{\"phone\":\"3525550106\",\"country_code\":\"KR\",\"admitted_semester\":\"Spring 2026\",\"available_hours\":20,\"enrollment_status\":2,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2026-12-01\",\"gpa\":3.9},{\"university\":\"Seoul National University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-02-01\",\"gpa\":3.8}]}"
+    },
+    {
+      "student_ufid": "20000007",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Aisha Rahman\",\"student_email\":\"arahman@ufl.edu\",\"profile\":{\"phone\":\"3525550107\",\"country_code\":\"BD\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.95},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.85}]}"
+    },
+    {
+      "student_ufid": "20000008",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Wei Zhang\",\"student_email\":\"wzhang@ufl.edu\",\"profile\":{\"phone\":\"3525550108\",\"country_code\":\"CN\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Engineering\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.88},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Engineering\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.78}]}"
+    },
+    {
+      "student_ufid": "20000009",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Carlos Mendez\",\"student_email\":\"cmendez@ufl.edu\",\"profile\":{\"phone\":\"3525550109\",\"country_code\":\"MX\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.71},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.61}]}"
+    },
+    {
+      "student_ufid": "20000010",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Hannah Kim\",\"student_email\":\"hkim@ufl.edu\",\"profile\":{\"phone\":\"3525550110\",\"country_code\":\"KR\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.62},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.52}]}"
+    },
+    {
+      "student_ufid": "20000011",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Omar Haddad\",\"student_email\":\"ohaddad@ufl.edu\",\"profile\":{\"phone\":\"3525550111\",\"country_code\":\"EG\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Engineering\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.79},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Engineering\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.69}]}"
+    },
+    {
+      "student_ufid": "20000012",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Sofia Rossi\",\"student_email\":\"srossi@ufl.edu\",\"profile\":{\"phone\":\"3525550112\",\"country_code\":\"IT\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.55},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.45}]}"
+    },
+    {
+      "student_ufid": "20000013",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Liam Foster\",\"student_email\":\"lfoster@ufl.edu\",\"profile\":{\"phone\":\"3525550113\",\"country_code\":\"US\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.45},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.35}]}"
+    },
+    {
+      "student_ufid": "20000014",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Nadia Petrova\",\"student_email\":\"npetrova@ufl.edu\",\"profile\":{\"phone\":\"3525550114\",\"country_code\":\"RU\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Information Systems\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.3},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Information Systems\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.2}]}"
+    },
+    {
+      "student_ufid": "20000015",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Ethan Brooks\",\"student_email\":\"ebrooks@ufl.edu\",\"profile\":{\"phone\":\"3525550115\",\"country_code\":\"US\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":20,\"enrollment_status\":3,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.85},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2023-05-01\",\"gpa\":3.75}]}"
+    },
+    {
+      "student_ufid": "20000016",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Grace Liu\",\"student_email\":\"gliu@ufl.edu\",\"profile\":{\"phone\":\"3525550116\",\"country_code\":\"CN\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":10,\"enrollment_status\":2,\"fws_eligibility\":\"no\",\"fws_award_letter_url\":null,\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":3,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2027-05-01\",\"gpa\":3.6},{\"university\":\"Previous University\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2024-05-01\",\"gpa\":3.5}]}"
+    },
+    {
+      "student_ufid": "20000017",
+      "semester": 1,
+      "year": 2026,
+      "submitted_details": "{\"student_name\":\"Noah Williams\",\"student_email\":\"nwilliams@ufl.edu\",\"profile\":{\"phone\":\"3525550117\",\"country_code\":\"US\",\"admitted_semester\":\"Fall 2025\",\"available_hours\":10,\"enrollment_status\":1,\"fws_eligibility\":\"yes\",\"fws_award_letter_url\":\"https://example.com/fws/awards/nwilliams-fall-2026.pdf\",\"eap5836_status\":3,\"eap5837_status\":3,\"resume_url\":null,\"additional_info\":\"Demo snapshot fixture for local testing; not historical student data. \",\"english_test_score\":null},\"academic_background\":[{\"university\":\"University of Florida\",\"degree_type\":2,\"major\":\"Computer Science\",\"minor\":\"\",\"grad_date\":\"2028-05-01\",\"gpa\":3.1}]}"
     }
   ],
   "courses": [
@@ -392,6 +651,205 @@
       "has_taken_course": 1,
       "has_ta_for_course": 0,
       "student_preference_rank": 3,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000007",
+      "applied_course_id": 18238,
+      "has_taken_course": 1,
+      "has_ta_for_course": 1,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000007",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 2,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000008",
+      "applied_course_id": 18238,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 2,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000008",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000009",
+      "applied_course_id": 18238,
+      "has_taken_course": 1,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000009",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000010",
+      "applied_course_id": 18238,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 3,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000010",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000011",
+      "applied_course_id": 18238,
+      "has_taken_course": 1,
+      "has_ta_for_course": 1,
+      "student_preference_rank": 4,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000011",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 3,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000012",
+      "applied_course_id": 18238,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 2,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000012",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000013",
+      "applied_course_id": 18238,
+      "has_taken_course": 1,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000013",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000014",
+      "applied_course_id": 5678,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000014",
+      "applied_course_id": 1234,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 2,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000014",
+      "applied_course_id": 18238,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000014",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000015",
+      "applied_course_id": 1234,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000015",
+      "applied_course_id": 18238,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000015",
+      "applied_course_id": 18239,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000016",
+      "applied_course_id": 18238,
+      "has_taken_course": 1,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 1,
+      "match_status": 1,
+      "assigned_hours": 0
+    },
+    {
+      "student_ufid": "20000017",
+      "applied_course_id": 18238,
+      "has_taken_course": 0,
+      "has_ta_for_course": 0,
+      "student_preference_rank": 2,
       "match_status": 1,
       "assigned_hours": 0
     }

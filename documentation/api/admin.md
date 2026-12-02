@@ -72,7 +72,7 @@ Only the stages named change, and the others keep their dates.
 | Start it now | `start_at` set to the current time |
 | End it early or pause it | `end_at` set to the current time |
 | Extend or reopen it | A later `end_at` |
-| Go back to it | New dates for it, and later dates for any stage after it, since a later stage that has started stays current |
+| Go back to it | New dates for it; other stages keep their own schedules |
 | Stop it from starting | `null`, or a different `start_at` |
 
 `stage` can't be set directly, and is ignored if sent. Ending a stage early replaces its planned `end_at`, so to resume on the original schedule after a pause, send that date again.
@@ -86,7 +86,7 @@ These apply to `stage_dates` on PUT and PATCH:
 - A stage's entry has both `start_at` and `end_at`, either of which can be `null`, or is `null` itself to clear its dates.
 - Timestamps must be UTC, like `2026-11-16T04:59:59Z`.
 - `end_at` can't be before `start_at`.
-- Two stages' dates can't overlap, and a moment shared by two stages counts as overlapping. Only stages with both dates are compared.
+- Stage windows may overlap, touch, or have gaps. Each stage opens at its own start and closes at its own end (exclusive). A missing end leaves it open; a missing start never opens it.
 
 ## Courses
 
@@ -700,20 +700,23 @@ Runs the matching algorithm over the term's courses and every `Pending` or `Matc
   "unfilled_hours": 30,
   "students_with_hours_left": [
     { "student_ufid": "12345678", "hours": 10 }
-  ]
+  ],
+  "skipped_courses": [104]
 }
 ```
 
 | Field | Notes |
 | --- | --- |
 | `recommendations_made` | Recommendations saved, across all courses |
-| `unfilled_hours` | Total hours the recommendations leave uncovered, across all courses |
+| `unfilled_hours` | Total hours the recommendations leave uncovered, across all courses. Skipped courses are not counted |
 | `students_with_hours_left` | PhD applicants with available hours the algorithm did not use, and how many |
+| `skipped_courses` | `course_id`s of courses whose TA hours can't be calculated (enrollment under 10, or `lab_hours` not 0, 1 or 2). They get no recommendations, and their applicants stay available to other courses |
 
 | Status | `code` | When |
 | --- | --- | --- |
 | 404 | `taas_no_current_cycle` | No term was sent, and no cycle has been set |
-| 409 | `taas_matching_failed` | A course's TA hours can't be calculated, e.g. its enrollment is under 10. The message names the course, and no recommendations change |
+
+See [matching.md](../functionality/matching.md) for how the algorithm chooses students.
 
 Running it again is safe, and replaces the previous run's recommendations.
 
@@ -741,7 +744,7 @@ Sets every `Pending` application in the term to `Rejected`. `Matched`, `Rejected
 | Status | `code` | When |
 | --- | --- | --- |
 | 404 | `taas_no_current_cycle` | No term was sent, and no cycle has been set |
-| 409 | `taas_matching_not_open` | The current stage isn't `admin_matching`, or the term isn't the current cycle's |
+| 409 | `taas_matching_not_open` | The `admin_matching` window is closed, or the term isn't the current cycle's |
 
 `stage` being `null` isn't enough, because it is also `null` between earlier stages, before HR or professors have seen the applications. To finalize after `admin_matching` has ended, first move its `end_at` later.
 
@@ -810,6 +813,27 @@ Downloads one term's data as a CSV file. `type` is one of the exports below.
 | `ta-assignments` | Applicant | `Hours Assigned`, `Assignment Status` (`Assigned`, `Partially Assigned` or `Unassigned`), then `Course n`, `Course n Hours` for each `Matched` application | 2 |
 | `student-preferences` | Applicant | `Preference n` for each course the student ranked, in rank order | 5 |
 | `instructor-rankings` | Course | `Pref n UFID`, `Pref n Email`, `Pref n Name` for each applicant the professor ranked, in rank order. The course columns leave out `Maximum Enrollment` | 9 |
+| `students` | Applicant | The profile columns below, then `Degree n University`, `Degree n Type`, `Degree n Major`, `Degree n Minor`, `Degree n Graduation`, `Degree n GPA` for each degree, oldest first | 2 |
+| `ta-applications` | Applicant | The profile columns below, `HR Reviewed By`, `HR Reviewed At`, `HR Comment`, `Applications`, `Hours Assigned`, then `Course n`, `Course n Student Rank`, `Course n Instructor Rank`, `Course n Taken`, `Course n Previously TA'd`, `Course n Statement`, `Course n Status`, `Course n Hours` for each application, in the student's rank order with unranked ones last | 5 |
+
+**Profile columns**, in `students` and `ta-applications` after the applicant columns. They read the student's current profile, not what they submitted for the term. A student with no profile has them blank:
+
+| Header | Value |
+| --- | --- |
+| `Phone` | `phone` |
+| `Major` | `major` |
+| `TA Experience` | `Yes` or `No` |
+| `EAP 5836`, `EAP 5837` | `Taken`, `Currently Enrolled`, `Not Yet Taken` or `N/A` |
+| `FWS Eligibility` | `Yes`, `No` or `Not Applicable` |
+| `FWS Award Letter` | `fws_award_letter_url` |
+| `Resume` | `resume_url` |
+| `Advisor Name` | `advisor_name` |
+| `Advisor Email` | `advisor_email` |
+| `Additional Info` | `additional_info` |
+
+In `students`, `Degree n Type` is `AA`, `BS`, `MS` or `PhD` and `Degree n Graduation` is `MM/YYYY`.
+
+In `ta-applications`, `HR Reviewed At` is UTC, e.g. `2026-11-20 14:30:00`. `Applications` counts the applications that aren't withdrawn, and `Hours Assigned` adds up the `Matched` ones' hours. `Course n Taken` and `Course n Previously TA'd` are `Yes` or `No`, and `Course n Status` is `Pending`, `Matched` or `Rejected`.
 
 Course rows are sorted by `Prefix`, then `Title`, and every course in the term has a row. `TA Hours Left` is `Course TA Hours` minus the hours given, and is negative when a course has more than it needs.
 
@@ -829,6 +853,7 @@ Changes to these routes, newest first.
 
 | Date | Route | Change |
 | --- | --- | --- |
+| 2026-11-30 | `GET /exports/{type}` | Added the `students` and `ta-applications` exports |
 | 2026-11-15 | `GET /exports/{type}` | Added |
 | 2026-11-12 | `POST /matching/run` | Added |
 | 2026-11-12 | `GET /matching/recommendations`, `GET /matching/recommendations/{course_id}` | Return the last `POST /matching/run`'s recommendations instead of `[]` |
