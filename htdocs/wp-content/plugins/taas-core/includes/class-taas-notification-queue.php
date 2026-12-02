@@ -46,11 +46,34 @@ final class TAAS_Notification_Queue {
 	private TAAS_Notification_Repository $notifications;
 
 	/**
+	 * Courses table, for every course in the term.
+	 *
+	 * @var TAAS_Course_Repository
+	 */
+	private TAAS_Course_Repository $courses;
+
+	/**
 	 * Create the service.
 	 */
 	public function __construct() {
 		$this->applications  = new TAAS_Application_Repository();
 		$this->notifications = new TAAS_Notification_Repository();
+		$this->courses       = new TAAS_Course_Repository();
+	}
+
+	/**
+	 * Every email a term has, built from its current courses and applications.
+	 *
+	 * @param TAAS_Semester $semester Term's semester.
+	 * @param int           $year     Term's year.
+	 * @return array{professors: array<string, array>, students: array<string, array>} See TAAS_Notification_Messages::targets().
+	 * @throws RuntimeException If a query fails.
+	 */
+	public function targets( TAAS_Semester $semester, int $year ): array {
+		return TAAS_Notification_Messages::targets(
+			$this->applications->notification_rows( $semester, $year ),
+			$this->courses->notification_courses( $semester, $year )
+		);
 	}
 
 	/**
@@ -71,7 +94,7 @@ final class TAAS_Notification_Queue {
 	 * @throws RuntimeException If a query fails.
 	 */
 	public function queue( TAAS_Semester $semester, int $year, bool $professors, bool $students, ?array $course_ids = null, ?array $student_ufids = null, bool $resend = false, ?int $user_id = null ): array {
-		$targets = TAAS_Notification_Messages::targets( $this->applications->notification_rows( $semester, $year ) );
+		$targets = $this->targets( $semester, $year );
 		$latest  = $this->notifications->latest_for_term( $semester, $year );
 		$all     = null === $course_ids && null === $student_ufids;
 
@@ -182,7 +205,7 @@ final class TAAS_Notification_Queue {
 	 * @throws RuntimeException If a query fails.
 	 */
 	public function overview( TAAS_Semester $semester, int $year ): array {
-		$targets = TAAS_Notification_Messages::targets( $this->applications->notification_rows( $semester, $year ) );
+		$targets = $this->targets( $semester, $year );
 		$latest  = $this->notifications->latest_for_term( $semester, $year );
 
 		$professors = array();

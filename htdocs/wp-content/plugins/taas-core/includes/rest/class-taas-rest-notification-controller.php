@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  * Routes under taas/v1/notifications, all admin-only.
  *
  *   GET  /notifications             a term's totals, release state and what blocks sending
- *   GET  /notifications/courses     each course with matches: its professor email's status
+ *   GET  /notifications/courses     each course in the term: its professor email's status
  *   GET  /notifications/students    each decided student: their email's status
  *   POST /notifications/send        queue emails (all by default, or chosen courses and students) and send a first batch
  *   POST /notifications/process     send the next batch, for the admin page to call while it is open
@@ -158,7 +158,7 @@ final class TAAS_REST_Notification_Controller extends TAAS_REST_Controller {
 	}
 
 	/**
-	 * GET /notifications/courses: each course with matches, and its professor email's status.
+	 * GET /notifications/courses: each course in the term, and its professor email's status.
 	 *
 	 * @param WP_REST_Request $request Current request.
 	 * @return WP_REST_Response|WP_Error

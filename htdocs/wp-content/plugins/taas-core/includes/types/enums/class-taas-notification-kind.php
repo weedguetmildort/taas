@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  */
 enum TAAS_Notification_Kind: string {
 
-	/** To a course's professor: every TA matched to the course. */
+	/** To a course's professor, for every course in the term: every TA matched to it, or that none was. */
 	case Professor_Course = 'professor_course';
 
 	/** To a student with at least one match: every course they were matched to. */

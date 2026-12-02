@@ -15,15 +15,15 @@ Once the admin has made and finalized the matches, they **release** them. Releas
 
 ## Who gets what
 
-`TAAS_Notification_Messages::targets()` turns the term's non-withdrawn applications into one target per email:
+`TAAS_Notification_Messages::targets()` turns the term's courses and non-withdrawn applications into one target per email:
 
 | Email (`kind`) | One per | When | Says |
 | --- | --- | --- | --- |
-| `professor_course` | Course | It has at least one `Matched` application | Each TA's name, email and weekly hours, and the course's total |
+| `professor_course` | Course | Every course in the term | Each TA's name, email and weekly hours, and the course's total. A course with no TA gets "No teaching assistants have been assigned to …" instead |
 | `student_matched` | Student | They have at least one `Matched` application | Each course, its hours, and its instructor's name and email |
 | `student_not_selected` | Student | Every application they have is `Rejected` | A generic thank-you. No reasons, no courses, no negative wording |
 
-No email goes to a course with no match, to a student who withdrew every application, or to a student whose only open application is still `Pending`.
+No email goes to a student who withdrew every application, or to a student whose only open application is still `Pending`. A course that gets its first TA after its "no TAs" email went out shows as `changed`, so its professor can be sent the update.
 
 Each email has an HTML and a plain-text version, is signed with `TAAS_MAIL_FROM_NAME`, and invites replies only when `TAAS_MAIL_REPLY_TO` is set. It links to the professor home page or the student's status page. Students are never copied on each other's emails.
 

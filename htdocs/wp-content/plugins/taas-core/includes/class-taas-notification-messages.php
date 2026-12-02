@@ -11,16 +11,16 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Builds the match emails from a term's applications. Pure: no database, no sending.
  *
- * The targets() method turns TAAS_Application_Repository::notification_rows() into one
+ * The targets() method turns the term's courses and its applications into one
  * target per email, keyed by TAAS_Notification::target_key():
  *
- *   A course with at least one Matched application -> one professor_course email to its professor.
+ *   Every course in the term -> one professor_course email to its professor, listing
+ *     its Matched TAs, or saying no TA was assigned.
  *   A student with at least one Matched application -> one student_matched email listing every match.
  *   A student whose applications were all Rejected -> one student_not_selected email.
  *
  * A student with a Pending application and no match yet gets no target: their
- * result is not decided, and sending waits for zero Pending anyway. Courses with
- * no match get no email.
+ * result is not decided, and sending waits for zero Pending anyway.
  *
  * hash() fingerprints what an email says, without its recipient's address, so a
  * match changed after sending shows up as a different hash.
@@ -30,13 +30,19 @@ final class TAAS_Notification_Messages {
 	/**
 	 * One target per email, see the class docblock.
 	 *
-	 * @param array $rows Rows from TAAS_Application_Repository::notification_rows(), in its order.
+	 * @param array $rows         Rows from TAAS_Application_Repository::notification_rows(), in its order.
+	 * @param array $term_courses Rows from TAAS_Course_Repository::notification_courses(): every course in the term.
 	 * @return array{professors: array<string, array>, students: array<string, array>}
 	 */
-	public static function targets( array $rows ): array {
+	public static function targets( array $rows, array $term_courses ): array {
 		$courses  = array();
 		$students = array();
 		$pending  = array();
+
+		// Every course gets an email, so a professor whose course has no TA hears that too.
+		foreach ( $term_courses as $course ) {
+			$courses[ TAAS_Notification::course_key( $course['course_id'] ) ] = self::course_target( $course );
+		}
 
 		foreach ( $rows as $row ) {
 			$student_key = TAAS_Notification::student_key( $row['student_ufid'] );
@@ -69,16 +75,7 @@ final class TAAS_Notification_Messages {
 
 			$course_key = TAAS_Notification::course_key( $row['course_id'] );
 
-			$courses[ $course_key ] ??= array(
-				'kind'            => TAAS_Notification_Kind::Professor_Course,
-				'course_id'       => $row['course_id'],
-				'course_code'     => $row['course_code'],
-				'course_name'     => $row['course_name'],
-				'weekly_hours'    => $row['weekly_hours'],
-				'professor_name'  => $row['professor_name'],
-				'professor_email' => $row['professor_email'],
-				'tas'             => array(),
-			);
+			$courses[ $course_key ] ??= self::course_target( $row );
 
 			$courses[ $course_key ]['tas'][] = array(
 				'student_name'   => $row['student_name'],
@@ -97,6 +94,25 @@ final class TAAS_Notification_Messages {
 		return array(
 			'professors' => $courses,
 			'students'   => $students,
+		);
+	}
+
+	/**
+	 * A course's professor target with no TAs yet.
+	 *
+	 * @param array $course A course row, or an application row, which has the same course fields.
+	 * @return array
+	 */
+	private static function course_target( array $course ): array {
+		return array(
+			'kind'            => TAAS_Notification_Kind::Professor_Course,
+			'course_id'       => $course['course_id'],
+			'course_code'     => $course['course_code'],
+			'course_name'     => $course['course_name'],
+			'weekly_hours'    => $course['weekly_hours'],
+			'professor_name'  => $course['professor_name'],
+			'professor_email' => $course['professor_email'],
+			'tas'             => array(),
 		);
 	}
 
@@ -168,7 +184,19 @@ final class TAAS_Notification_Messages {
 	 * @return array Content, see text().
 	 */
 	private static function professor_course( array $target, array $context ): array {
-		$course   = $target['course_code'] . ' ' . $target['course_name'];
+		$course = $target['course_code'] . ' ' . $target['course_name'];
+
+		if ( empty( $target['tas'] ) ) {
+			return array(
+				'subject'  => sprintf( 'TA assignments for %s, %s', $target['course_code'], $context['term'] ),
+				'greeting' => sprintf( 'Hello %s,', $target['professor_name'] ),
+				'before'   => array( sprintf( 'No teaching assistants have been assigned to %s for %s.', $course, $context['term'] ) ),
+				'items'    => array(),
+				'after'    => array(),
+				'link'     => self::link( 'You can sign in to TAAS here:', $context['professor_url'] ?? '' ),
+			);
+		}
+
 		$assigned = array_sum( array_column( $target['tas'], 'assigned_hours' ) );
 		$total    = null === $target['weekly_hours']
 			? sprintf( 'In total, %d weekly TA hours are assigned to this course.', $assigned )

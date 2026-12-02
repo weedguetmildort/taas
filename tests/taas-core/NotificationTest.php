@@ -69,6 +69,29 @@ class NotificationTest extends TestCase {
 	}
 
 	/**
+	 * One course as TAAS_Course_Repository::notification_courses() returns it, matching row()'s course fields
+	 */
+	private static function course( int $course_id ): array {
+		return array(
+			'course_id'       => $course_id,
+			'course_code'     => 'COP' . $course_id,
+			'course_name'     => 'Course ' . $course_id,
+			'weekly_hours'    => 40,
+			'professor_name'  => 'Dr. Prof ' . $course_id,
+			'professor_email' => 'prof' . $course_id . '@ufl.edu',
+		);
+	}
+
+	/**
+	 * The targets for these rows, in a term holding the given courses, or only the rows' courses
+	 */
+	private static function targets( array $rows, ?array $course_ids = null ): array {
+		$course_ids ??= array_values( array_unique( array_column( $rows, 'course_id' ) ) );
+
+		return TAAS_Notification_Messages::targets( $rows, array_map( array( self::class, 'course' ), $course_ids ) );
+	}
+
+	/**
 	 * A term where student 1 is matched to two courses, 2 to one, 3 to none and 4 is undecided
 	 */
 	private static function term_rows(): array {
@@ -109,17 +132,39 @@ class NotificationTest extends TestCase {
 		);
 	}
 
-	public function test_each_course_with_a_match_gets_one_professor_email(): void {
-		$professors = TAAS_Notification_Messages::targets( self::term_rows() )['professors'];
+	public function test_every_course_in_the_term_gets_one_professor_email(): void {
+		$professors = self::targets( self::term_rows(), array( 10, 20, 30, 40 ) )['professors'];
 
-		$this->assertSame( array( 'c10', 'c20' ), array_keys( $professors ), 'Course 30 has no match, so no email' );
+		$this->assertSame( array( 'c10', 'c20', 'c30', 'c40' ), array_keys( $professors ) );
 		$this->assertSame( array( 'Student 00000001', 'Student 00000002' ), array_column( $professors['c10']['tas'], 'student_name' ) );
 		$this->assertSame( array( 'Student 00000001' ), array_column( $professors['c20']['tas'], 'student_name' ) );
-		$this->assertSame( TAAS_Notification_Kind::Professor_Course, $professors['c10']['kind'] );
+		$this->assertSame( array(), $professors['c30']['tas'], 'Course 30 only has a rejected applicant' );
+		$this->assertSame( array(), $professors['c40']['tas'], 'Course 40 has no applicants at all' );
+		$this->assertSame( TAAS_Notification_Kind::Professor_Course, $professors['c40']['kind'] );
+		$this->assertSame( 'prof40@ufl.edu', TAAS_Notification_Messages::recipient( $professors['c40'] ) );
+	}
+
+	public function test_a_course_with_no_ta_tells_its_professor(): void {
+		$target  = self::targets( self::term_rows(), array( 10, 20, 30 ) )['professors']['c30'];
+		$message = TAAS_Notification_Messages::message( $target, self::context() );
+
+		$this->assertSame( 'TA assignments for COP30, Spring 2027', $message['subject'] );
+		$this->assertStringContainsString( 'Hello Dr. Prof 30,', $message['text'] );
+		$this->assertStringContainsString( 'No teaching assistants have been assigned to COP30 Course 30 for Spring 2027.', $message['text'] );
+		$this->assertStringContainsString( 'https://taas.example/professor-homepage/', $message['text'] );
+		$this->assertStringNotContainsString( 'In total', $message['text'] );
+		$this->assertStringNotContainsString( '<ul>', $message['html'] );
+	}
+
+	public function test_a_first_ta_after_a_no_ta_email_makes_it_out_of_date(): void {
+		$before = self::targets( array( self::row( '00000001', 10, 3 ) ) )['professors']['c10'];
+		$after  = self::targets( array( self::row( '00000001', 10, 2, 10 ) ) )['professors']['c10'];
+
+		$this->assertNotSame( TAAS_Notification_Messages::hash( $before ), TAAS_Notification_Messages::hash( $after ) );
 	}
 
 	public function test_each_decided_student_gets_one_email_listing_every_match(): void {
-		$students = TAAS_Notification_Messages::targets( self::term_rows() )['students'];
+		$students = self::targets( self::term_rows() )['students'];
 
 		$this->assertSame( TAAS_Notification_Kind::Student_Matched, $students['s00000001']['kind'] );
 		$this->assertSame( array( 'COP10', 'COP20' ), array_column( $students['s00000001']['courses'], 'course_code' ) );
@@ -131,7 +176,7 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_a_student_matched_elsewhere_is_matched_even_with_a_pending_application(): void {
-		$students = TAAS_Notification_Messages::targets(
+		$students = self::targets(
 			array(
 				self::row( '00000001', 10, 1 ),
 				self::row( '00000001', 20, 2, 10 ),
@@ -143,14 +188,14 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_a_leading_zero_ufid_stays_a_string(): void {
-		$students = TAAS_Notification_Messages::targets( array( self::row( '01234567', 10, 3 ) ) )['students'];
+		$students = self::targets( array( self::row( '01234567', 10, 3 ) ) )['students'];
 
 		$this->assertSame( '01234567', $students['s01234567']['student_ufid'] );
 	}
 
 	public function test_the_hash_changes_when_what_the_email_says_changes(): void {
-		$before = TAAS_Notification_Messages::targets( self::term_rows() );
-		$after  = TAAS_Notification_Messages::targets( array_replace( self::term_rows(), array( 1 => self::row( '00000002', 10, 2, 15 ) ) ) );
+		$before = self::targets( self::term_rows() );
+		$after  = self::targets( array_replace( self::term_rows(), array( 1 => self::row( '00000002', 10, 2, 15 ) ) ) );
 
 		$this->assertSame( TAAS_Notification_Messages::hash( $before['students']['s00000001'] ), TAAS_Notification_Messages::hash( $after['students']['s00000001'] ) );
 		$this->assertNotSame( TAAS_Notification_Messages::hash( $before['students']['s00000002'] ), TAAS_Notification_Messages::hash( $after['students']['s00000002'] ) );
@@ -159,15 +204,15 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_a_new_address_alone_does_not_make_an_email_out_of_date(): void {
-		$before = TAAS_Notification_Messages::targets( array( self::row( '00000001', 10, 2, 10 ) ) )['students']['s00000001'];
-		$after  = TAAS_Notification_Messages::targets( array( self::row( '00000001', 10, 2, 10, array( 'student_email' => 'new@ufl.edu' ) ) ) )['students']['s00000001'];
+		$before = self::targets( array( self::row( '00000001', 10, 2, 10 ) ) )['students']['s00000001'];
+		$after  = self::targets( array( self::row( '00000001', 10, 2, 10, array( 'student_email' => 'new@ufl.edu' ) ) ) )['students']['s00000001'];
 
 		$this->assertSame( TAAS_Notification_Messages::hash( $before ), TAAS_Notification_Messages::hash( $after ) );
 		$this->assertSame( 'new@ufl.edu', TAAS_Notification_Messages::recipient( $after ) );
 	}
 
 	public function test_the_professor_email_lists_each_ta_and_the_hours(): void {
-		$target  = TAAS_Notification_Messages::targets( self::term_rows() )['professors']['c10'];
+		$target  = self::targets( self::term_rows() )['professors']['c10'];
 		$message = TAAS_Notification_Messages::message( $target, self::context() );
 
 		$this->assertSame( 'prof10@ufl.edu', TAAS_Notification_Messages::recipient( $target ) );
@@ -181,7 +226,7 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_the_matched_student_email_lists_each_course_and_instructor(): void {
-		$target  = TAAS_Notification_Messages::targets( self::term_rows() )['students']['s00000001'];
+		$target  = self::targets( self::term_rows() )['students']['s00000001'];
 		$message = TAAS_Notification_Messages::message( $target, self::context() );
 
 		$this->assertSame( 'Your TA assignment for Spring 2027', $message['subject'] );
@@ -191,7 +236,7 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_the_not_selected_email_is_generic_and_kind(): void {
-		$target  = TAAS_Notification_Messages::targets( self::term_rows() )['students']['s00000003'];
+		$target  = self::targets( self::term_rows() )['students']['s00000003'];
 		$message = TAAS_Notification_Messages::message( $target, self::context() );
 
 		$this->assertSame( 'Your TA application for Spring 2027', $message['subject'] );
@@ -204,14 +249,14 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_replies_are_invited_only_when_a_reply_to_address_is_set(): void {
-		$target = TAAS_Notification_Messages::targets( self::term_rows() )['students']['s00000003'];
+		$target = self::targets( self::term_rows() )['students']['s00000003'];
 
 		$this->assertStringNotContainsString( 'reply to this email', TAAS_Notification_Messages::message( $target, self::context() )['text'] );
 		$this->assertStringContainsString( 'reply to this email', TAAS_Notification_Messages::message( $target, self::context( true ) )['text'] );
 	}
 
 	public function test_the_reply_invitation_comes_after_the_link(): void {
-		$target = TAAS_Notification_Messages::targets( self::term_rows() )['professors']['c10'];
+		$target = self::targets( self::term_rows() )['professors']['c10'];
 		$text   = TAAS_Notification_Messages::message( $target, self::context( true ) )['text'];
 
 		$this->assertLessThan( strpos( $text, 'reply to this email' ), strpos( $text, 'https://taas.example/professor-homepage/' ) );
@@ -219,7 +264,7 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_the_html_escapes_every_value(): void {
-		$target  = TAAS_Notification_Messages::targets( array( self::row( '00000001', 10, 2, 10, array( 'student_name' => '<script>x</script>' ) ) ) )['students']['s00000001'];
+		$target  = self::targets( array( self::row( '00000001', 10, 2, 10, array( 'student_name' => '<script>x</script>' ) ) ) )['students']['s00000001'];
 		$message = TAAS_Notification_Messages::message( $target, self::context() );
 
 		$this->assertStringNotContainsString( '<script>', $message['html'] );
@@ -228,13 +273,13 @@ class NotificationTest extends TestCase {
 	}
 
 	public function test_one_hour_is_singular(): void {
-		$target = TAAS_Notification_Messages::targets( array( self::row( '00000001', 10, 2, 1 ) ) )['students']['s00000001'];
+		$target = self::targets( array( self::row( '00000001', 10, 2, 1 ) ) )['students']['s00000001'];
 
 		$this->assertStringContainsString( ': 1 hour per week.', TAAS_Notification_Messages::message( $target, self::context() )['text'] );
 	}
 
 	public function test_an_unknown_page_url_leaves_the_link_out(): void {
-		$target  = TAAS_Notification_Messages::targets( self::term_rows() )['students']['s00000001'];
+		$target  = self::targets( self::term_rows() )['students']['s00000001'];
 		$message = TAAS_Notification_Messages::message( $target, array( 'student_url' => '' ) + self::context() );
 
 		$this->assertStringNotContainsString( 'status page', $message['text'] );

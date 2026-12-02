@@ -214,7 +214,7 @@ final class TAAS_Notification_Sender {
 			return 'waiting';
 		}
 
-		$targets = TAAS_Notification_Messages::targets( $this->applications->notification_rows( $semester, $year ) );
+		$targets = ( new TAAS_Notification_Queue() )->targets( $semester, $year );
 		$context = self::context( $cycle );
 		$started = microtime( true );
 
@@ -258,7 +258,7 @@ final class TAAS_Notification_Sender {
 		}
 
 		if ( null === $target ) {
-			$this->notifications->mark_finished( $id, $notification->kind, TAAS_Notification_Status::Cancelled, null, null, __( 'No email applies any more: the course has no matches, or the student has no decided application.', 'taas-core' ), $now );
+			$this->notifications->mark_finished( $id, $notification->kind, TAAS_Notification_Status::Cancelled, null, null, __( 'No email applies any more: the course is no longer in the term, or the student has no decided application.', 'taas-core' ), $now );
 
 			return 'cancelled';
 		}

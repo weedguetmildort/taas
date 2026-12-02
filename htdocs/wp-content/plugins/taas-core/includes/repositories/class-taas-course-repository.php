@@ -257,6 +257,43 @@ final class TAAS_Course_Repository extends TAAS_Repository {
 	}
 
 	/**
+	 * Every course in a term with what the match emails need, ordered by code and name.
+	 *
+	 * @param TAAS_Semester $semester Semester to match.
+	 * @param int           $year     Year to match.
+	 * @return array<int, array{course_id: int, course_code: string, course_name: string, weekly_hours: ?int, professor_name: string, professor_email: string}>
+	 * @throws RuntimeException If the query fails.
+	 */
+	public function notification_courses( TAAS_Semester $semester, int $year ): array {
+		global $wpdb;
+
+		$rows = $this->select_rows(
+			$wpdb->prepare(
+				'SELECT c.course_id, c.course_code, c.course_name, c.weekly_hours, p.professor_name, p.professor_email'
+				. ' FROM %i c INNER JOIN %i p ON p.professor_id = c.professor_id'
+				. ' WHERE c.course_semester = %d AND c.course_year = %d'
+				. ' ORDER BY c.course_code, c.course_name, c.course_id',
+				$this->table(),
+				TAAS_Schema::table( 'professors' ),
+				$semester->value,
+				$year
+			)
+		);
+
+		return array_map(
+			static fn( array $r ) => array(
+				'course_id'       => TAAS_Cast::int( $r['course_id'] ),
+				'course_code'     => (string) $r['course_code'],
+				'course_name'     => (string) $r['course_name'],
+				'weekly_hours'    => TAAS_Cast::int_or_null( $r['weekly_hours'] ),
+				'professor_name'  => (string) $r['professor_name'],
+				'professor_email' => (string) $r['professor_email'],
+			),
+			$rows
+		);
+	}
+
+	/**
 	 * Count the courses search_with_professor() pages through.
 	 *
 	 * @param TAAS_Semester $semester       Semester to match.

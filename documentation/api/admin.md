@@ -845,11 +845,11 @@ Emails tell professors and students about a released term's results:
 
 | Email | Recipient | Sent when |
 | --- | --- | --- |
-| `professor_course` | A course's professor, one per course | The course has at least one `Matched` application. It lists every TA, their email and hours |
+| `professor_course` | A course's professor, one per course | Every course in the term. It lists every TA, their email and hours, or says no TA was assigned |
 | `student_matched` | The student | They have at least one `Matched` application. It lists every course, its hours and instructor |
 | `student_not_selected` | The student | All their applications were `Rejected`. The wording is generic and kind, with no reasons |
 
-Students who withdrew every application get nothing, and neither do courses with no match. Emails are built from the current matches when they are sent, and go to the current `students` and `professors` email addresses.
+Students who withdrew every application get nothing. If a course with no TA gets one later, its email shows as `changed`. Emails are built from the current matches when they are sent, and go to the current `students` and `professors` email addresses.
 
 Sending is queued and rate-limited, and runs in the background. Nothing is sent while any of these hold, and `GET /notifications` lists them in `blockers`:
 
@@ -899,6 +899,8 @@ Each course and student has a **status**, from their latest email:
 ### GET: professor emails by course
 
 `GET /notifications/courses`
+
+Every course in the term, including those with no TA (`tas` is 0).
 
 **Paginated:** yes, by `course_code`. **Request params:** `term` and `year` (optional)
 
@@ -996,7 +998,7 @@ Sending one at a time is `course_ids` or `student_ufids` with one id. An email a
 | --- | --- |
 | `unchanged` | Skipped: already sent and unchanged |
 | `in_progress` | Skipped: already queued or sending |
-| `not_found` | Ids with no email: a course with no match, or a student with no decided application in the term |
+| `not_found` | Ids with no email: a course not in the term, or a student with no decided application in it |
 | `progress` | The first batch, as POST: send the next batch returns |
 
 | Status | `code` | When |
