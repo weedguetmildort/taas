@@ -13,6 +13,12 @@
         Review applicants for each course, rank your preferred choices,
         add any special requests, and submit your preferences.
     </p>
+
+    <p id="ta-professor-cycle-status"
+       class="ta-professor-cycle-status"
+       aria-live="polite">
+        Loading professor ranking period...
+    </p>
 </header>
 
 <section class="ta-apps-card" aria-label="Course selection and filters">
@@ -30,27 +36,41 @@
         <label for="ta-search-name">
             Search Applicants
 
-            <input id="ta-search-name" type="search" placeholder="John Doe..." autocomplete="off">
+            <input
+                id="ta-search-name"
+                type="search"
+                placeholder="John Doe..."
+                autocomplete="off">
         </label>
 
         <label for="filter-program">
             Program
 
             <select id="filter-program">
-                <option value="">All Programs (undergraduate, masters, PhD)</option>
+                <option value="">
+                    All Programs (undergraduate, masters, PhD)
+                </option>
                 <option value="undergraduate">Undergraduate</option>
                 <option value="masters">Masters</option>
                 <option value="phd" selected>PhD</option>
             </select>
         </label>
 
-        <label for="filter-application" id="ta-application-field"
+        <label
+            for="filter-application"
+            id="ta-application-field"
             title="Applied to this course shows students who ranked this course. All shows every PhD student in the application pool.">
+
             Application Type
 
             <select id="filter-application">
-                <option value="ranked" selected>Applied to this course</option>
-                <option value="all">All (PhD only)</option>
+                <option value="ranked" selected>
+                    Applied to this course
+                </option>
+
+                <option value="all">
+                    All Applicants (PhD only)
+                </option>
             </select>
         </label>
 
@@ -77,7 +97,10 @@
             GPA 3.5 or higher
         </label>
 
-        <button type="button" id="clear-filters" class="ta-clear-filters">
+        <button
+            type="button"
+            id="clear-filters"
+            class="ta-clear-filters">
             Clear Filters
         </button>
 
@@ -90,7 +113,9 @@
 
     <!-- APPLICANTS -->
 
-    <section class="ta-apps-card ta-apps-main" aria-labelledby="ta-applicants-heading">
+    <section
+        class="ta-apps-card ta-apps-main"
+        aria-labelledby="ta-applicants-heading">
 
         <div class="ta-apps-heading-row">
 
@@ -98,17 +123,25 @@
                 Students That Applied for This Course
             </h2>
 
-
         </div>
 
-        <p class="ta-apps-help" id="ta-applicants-help">
+        <p
+            class="ta-apps-help"
+            id="ta-applicants-help">
+
             These students specifically applied for this course.
             Click + Add to build your ranking on the right.
         </p>
 
-        <p class="ta-apps-summary" id="ta-applicants-summary" aria-live="polite"></p>
+        <p
+            class="ta-apps-summary"
+            id="ta-applicants-summary"
+            aria-live="polite">
+        </p>
 
-        <div id="ta-applicants" class="ta-apps-table-host">
+        <div
+            id="ta-applicants"
+            class="ta-apps-table-host">
             Loading applicants…
         </div>
 
@@ -117,7 +150,9 @@
 
     <!-- RANKING, SPECIAL REQUESTS AND SUBMIT -->
 
-    <aside class="ta-apps-card ta-apps-panel" aria-label="Your ranking and submission">
+    <aside
+        class="ta-apps-card ta-apps-panel"
+        aria-label="Your ranking and submission">
 
         <div class="ta-apps-panel-head">
 
@@ -125,7 +160,12 @@
                 Your Ranking
             </h2>
 
-            <span class="ta-apps-badge" id="ta-rank-counter" aria-live="polite">0</span>
+            <span
+                class="ta-apps-badge"
+                id="ta-rank-counter"
+                aria-live="polite">
+                0
+            </span>
 
         </div>
 
@@ -134,18 +174,29 @@
             Applicants you do not rank count as tied for last.
         </p>
 
-        <ol class="ta-apps-ranking" id="ta-ranking">
+        <ol
+            class="ta-apps-ranking"
+            id="ta-ranking">
         </ol>
 
         <div class="ta-apps-notes">
 
             <label for="ta-requests">
-                Special Requests <span class="ta-apps-optional">(optional)</span>
+                Special Requests
+                <span class="ta-apps-optional">
+                    (optional)
+                </span>
             </label>
 
-            <textarea id="ta-requests" rows="3" maxlength="1000" placeholder="Anything else you would like considered during matching..."></textarea>
+            <textarea
+                id="ta-requests"
+                rows="3"
+                maxlength="1000"
+                placeholder="Anything else you would like considered during matching..."></textarea>
 
-            <p class="ta-apps-count" id="ta-requests-count">
+            <p
+                class="ta-apps-count"
+                id="ta-requests-count">
                 0 / 1000
             </p>
 
@@ -153,10 +204,16 @@
 
         <div class="ta-apps-panel-footer">
 
-            <p class="ta-apps-message" id="ta-apps-message" role="status" aria-live="polite">
+            <p
+                class="ta-apps-message"
+                id="ta-apps-message"
+                role="status"
+                aria-live="polite">
             </p>
 
-            <button type="button" id="ta-apps-submit">
+            <button
+                type="button"
+                id="ta-apps-submit">
                 Submit Preferences
             </button>
 
@@ -168,7 +225,9 @@
 
 </main>
 
+
 <style data-wp-block-html="css">
+
 .ta-apps{
     --navy:#0d1b8c;
     --green:#8fd14f;
@@ -185,25 +244,25 @@
     gap:20px
 }
 
-/*
- * The theme limits everything inside the page content to a narrow column
- * (max-width plus auto margins). The id in this selector makes these
- * values win, so the page can use a wider, centered area.
- */
+
 main#ta-apps.ta-apps{
     width:100%;
     max-width:1280px !important;
+
     margin-left:auto !important;
     margin-right:auto !important
 }
+
 
 .ta-apps *{
     box-sizing:border-box
 }
 
+
 .ta-apps [hidden]{
     display:none !important
 }
+
 
 .ta-apps h1,
 .ta-apps h2{
@@ -213,35 +272,68 @@ main#ta-apps.ta-apps{
     color:var(--navy)
 }
 
+
 .ta-apps h1{
     font-size:clamp(1.7rem,4vw,2.2rem)
 }
 
+
 .ta-apps h2{
     margin-bottom:10px;
+
     font-size:1.25rem;
     line-height:1.3
 }
 
+
 .ta-apps-intro,
 .ta-apps-help{
     margin:0 0 16px;
+
     color:var(--muted);
     font-size:.94rem
 }
+
 
 .ta-apps-intro{
     margin:8px 0 0
 }
 
-.ta-apps-eyebrow{
-    margin:0 0 2px;
-    font-size:.9rem;
-    font-weight:700;
-    letter-spacing:.06em;
-    text-transform:uppercase;
+
+/* PROFESSOR RANKING PERIOD */
+
+.ta-professor-cycle-status{
+    margin:8px 0 0;
+
+    font-size:.95rem;
+    font-weight:600;
+
     color:var(--muted)
 }
+
+
+.ta-professor-cycle-status[data-state="open"]{
+    color:#18703a
+}
+
+
+.ta-professor-cycle-status[data-state="closed"]{
+    color:#b42318
+}
+
+
+.ta-apps-eyebrow{
+    margin:0 0 2px;
+
+    font-size:.9rem;
+    font-weight:700;
+
+    letter-spacing:.06em;
+    text-transform:uppercase;
+
+    color:var(--muted)
+}
+
 
 .ta-apps-eyebrow span{
     margin-left:10px;
@@ -253,9 +345,11 @@ main#ta-apps.ta-apps{
     color:var(--navy);
 
     font-size:.78rem;
+
     letter-spacing:0;
     text-transform:none
 }
+
 
 .ta-apps-card{
     padding:clamp(18px,3vw,28px);
@@ -273,24 +367,35 @@ main#ta-apps.ta-apps{
 
 .ta-apps-fields{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+
+    grid-template-columns:
+        repeat(
+            auto-fit,
+            minmax(210px,1fr)
+        );
+
     gap:20px
 }
+
 
 .ta-apps-fields > label{
     display:flex;
     flex-direction:column;
+
     gap:6px;
 
     font-size:1rem;
     font-weight:700;
+
     color:var(--navy)
 }
+
 
 .ta-apps input[type="search"],
 .ta-apps select,
 .ta-apps textarea{
     width:100%;
+
     min-height:42px;
 
     padding:9px 11px;
@@ -306,24 +411,29 @@ main#ta-apps.ta-apps{
     font-weight:400
 }
 
+
 .ta-apps textarea{
     resize:vertical
 }
+
 
 .ta-apps input:focus,
 .ta-apps select:focus,
 .ta-apps textarea:focus{
     outline:3px solid rgb(245 128 29/22%);
+
     border-color:var(--accent)
 }
 
 
-/* ADDITIONAL FILTERS (HORIZONTAL) */
+/* ADDITIONAL FILTERS */
 
 .ta-filter-row{
     display:flex;
+
     flex-wrap:wrap;
     align-items:center;
+
     gap:10px 24px;
 
     margin-top:18px;
@@ -332,30 +442,38 @@ main#ta-apps.ta-apps{
     border-top:1px solid #eee
 }
 
+
 .ta-filter-title{
     font-size:1rem;
     font-weight:700;
+
     color:var(--navy)
 }
 
+
 .ta-filter-option{
     display:flex;
+
     flex-direction:row;
     align-items:center;
+
     gap:8px;
 
     font-size:.92rem;
     font-weight:400;
+
     color:#222;
 
     cursor:pointer
 }
+
 
 .ta-filter-option input{
     width:auto;
     min-height:0;
     margin:0
 }
+
 
 .ta-clear-filters{
     padding:6px 12px;
@@ -373,32 +491,36 @@ main#ta-apps.ta-apps{
     cursor:pointer
 }
 
+
 .ta-clear-filters:hover{
     background:#f4f6ff;
     border-color:var(--navy)
 }
 
 
-/*
- * WORKSPACE: APPLICANTS LEFT, RANKING PANEL RIGHT
- * The applicants table shows about five students and then scrolls.
- * The ranking list has a fixed height and scrolls too, so adding
- * students never makes the page taller.
- */
+/* WORKSPACE */
 
 .ta-apps-layout{
     display:grid;
-    grid-template-columns:minmax(0,1fr) 430px;
+
+    grid-template-columns:
+        minmax(0,1fr)
+        430px;
+
     gap:20px;
+
     align-items:start
 }
+
 
 .ta-apps-main,
 .ta-apps-panel{
     display:flex;
+
     flex-direction:column;
 
     min-height:0;
+
     overflow:hidden
 }
 
@@ -411,23 +533,28 @@ main#ta-apps.ta-apps{
 }
 
 
-/* APPLICANTS TABLE (SCROLLS INSIDE ITS BOX) */
+/* APPLICANTS TABLE */
 
 .ta-apps-table-host{
     flex:none;
+
     max-height:400px;
 
     overflow:auto;
+
     color:var(--muted)
 }
 
-/* Scrollbars that stay visible, so it is clear that a list can scroll. */
 
 .ta-apps-table-host,
 .ta-apps-ranking{
     scrollbar-width:thin;
-    scrollbar-color:#8f99d6 #eef0fb
+
+    scrollbar-color:
+        #8f99d6
+        #eef0fb
 }
+
 
 .ta-apps-table-host::-webkit-scrollbar,
 .ta-apps-ranking::-webkit-scrollbar{
@@ -435,38 +562,50 @@ main#ta-apps.ta-apps{
     height:12px
 }
 
+
 .ta-apps-table-host::-webkit-scrollbar-track,
 .ta-apps-ranking::-webkit-scrollbar-track{
     background:#eef0fb;
+
     border-radius:6px
 }
+
 
 .ta-apps-table-host::-webkit-scrollbar-thumb,
 .ta-apps-ranking::-webkit-scrollbar-thumb{
     background:#8f99d6;
+
     border:2px solid #eef0fb;
     border-radius:6px
 }
+
 
 .ta-apps-summary{
     margin:0 0 10px;
 
     font-size:.9rem;
     font-weight:700;
+
     color:var(--navy)
 }
 
+
 .ta-apps-table{
     width:100%;
+
     border-collapse:collapse;
 
     font-size:.88rem;
+
     color:#222
 }
 
+
 .ta-apps-table th{
     position:sticky;
+
     top:0;
+
     z-index:1;
 
     text-align:left;
@@ -475,11 +614,15 @@ main#ta-apps.ta-apps{
     padding:8px 6px;
 
     background:#fff;
-    box-shadow:inset 0 -2px 0 #d2d2d2;
+
+    box-shadow:
+        inset 0 -2px 0 #d2d2d2;
 
     font-weight:700;
+
     line-height:1.25
 }
+
 
 .ta-apps-table td{
     padding:9px 6px;
@@ -489,45 +632,55 @@ main#ta-apps.ta-apps{
     vertical-align:middle
 }
 
+
 .ta-apps-table td.name{
     font-weight:700;
+
     min-width:110px
 }
+
 
 .ta-apps-sub{
     display:block;
 
     font-size:.78rem;
     font-weight:400;
+
     color:var(--muted)
 }
+
 
 .ta-apps-row{
     cursor:pointer
 }
 
+
 .ta-apps-row:hover{
     background:#f4f6ff
 }
 
+
 .ta-apps-link{
     color:inherit;
+
     text-decoration:none
 }
+
 
 .ta-apps-link:hover,
 .ta-apps-link:focus-visible{
     color:var(--navy);
+
     text-decoration:underline
 }
 
+
 .ta-apps-unavailable{
     color:var(--muted);
+
     font-size:.82rem;
     font-style:italic
 }
-
-
 
 
 /* ADD TO RANKING */
@@ -548,13 +701,17 @@ main#ta-apps.ta-apps{
     font-weight:700;
 
     cursor:pointer;
+
     white-space:nowrap
 }
 
+
 .ta-apps-add:hover{
     background:var(--navy);
+
     color:#fff
 }
+
 
 .ta-apps-ranked{
     display:inline-block;
@@ -577,6 +734,7 @@ main#ta-apps.ta-apps{
 
 .ta-apps-heading-row{
     display:flex;
+
     justify-content:space-between;
     align-items:center;
 
@@ -586,6 +744,7 @@ main#ta-apps.ta-apps{
 
     margin-bottom:10px
 }
+
 
 .ta-apps-heading-row h2{
     margin-bottom:0
@@ -598,8 +757,10 @@ main#ta-apps.ta-apps{
     padding:18px 20px
 }
 
+
 .ta-apps-panel-head{
     display:flex;
+
     justify-content:space-between;
     align-items:center;
 
@@ -608,9 +769,11 @@ main#ta-apps.ta-apps{
     margin-bottom:8px
 }
 
+
 .ta-apps-panel-head h2{
     margin-bottom:0
 }
+
 
 .ta-apps-badge{
     min-width:26px;
@@ -624,62 +787,87 @@ main#ta-apps.ta-apps{
 
     font-size:.85rem;
     font-weight:700;
+
     line-height:1.5;
+
     text-align:center;
+
     white-space:nowrap
 }
 
+
 .ta-apps-panel .ta-apps-help{
     margin-bottom:12px;
+
     font-size:.88rem
 }
 
 
-/* RANKING LIST (TAKES THE SPACE THAT IS LEFT AND SCROLLS) */
+/* RANKING LIST */
 
 .ta-apps-ranking{
     flex:none;
+
     height:300px;
 
     list-style:none;
 
     margin:0 0 14px;
-    padding:0 4px 0 0;
+
+    padding:
+        0
+        4px
+        0
+        0;
 
     display:grid;
+
     gap:8px;
+
     align-content:start;
 
     overflow-y:auto
 }
 
+
 .ta-apps-ranking-divider{
     display:flex;
+
     align-items:center;
     justify-content:space-between;
+
     gap:12px;
 
     margin:2px 0 0;
+
     padding:7px 10px;
 
-    border-bottom:2px solid var(--navy);
+    border-bottom:
+        2px solid var(--navy);
 
     color:var(--navy);
 
     font-size:.8rem;
     font-weight:700;
+
     letter-spacing:.04em;
+
     text-transform:uppercase
 }
 
+
 .ta-apps-ranking-divider.secondary{
     margin-top:8px;
+
     border-bottom-color:#bfc3cf;
+
     color:#555
 }
 
+
 .ta-apps-ranking-divider-count{
     min-width:24px;
+
     padding:1px 8px;
 
     border-radius:999px;
@@ -688,12 +876,16 @@ main#ta-apps.ta-apps{
     color:var(--navy);
 
     text-align:center;
+
     letter-spacing:0;
+
     white-space:nowrap
 }
 
+
 .ta-apps-ranking-empty-group{
     margin:0;
+
     padding:8px 10px;
 
     border:1px dashed #d8d8d8;
@@ -705,15 +897,21 @@ main#ta-apps.ta-apps{
     font-size:.84rem
 }
 
+
 .ta-apps-slot{
     display:grid;
-    grid-template-columns:34px minmax(0,1fr) auto;
+
+    grid-template-columns:
+        34px
+        minmax(0,1fr)
+        auto;
 
     align-items:center;
 
     gap:10px;
 
     margin:0;
+
     padding:8px 10px;
 
     border:1px solid #e2e2e2;
@@ -722,25 +920,34 @@ main#ta-apps.ta-apps{
     background:#fff;
 
     font-size:.92rem;
+
     line-height:1.35
 }
 
+
 .ta-apps-slot.is-new{
-    animation:ta-apps-flash 1.4s ease-out
+    animation:
+        ta-apps-flash
+        1.4s
+        ease-out
 }
+
 
 @keyframes ta-apps-flash{
 
     from{
         background:#fff3e6;
+
         border-color:var(--accent)
     }
 
     to{
         background:#fff;
+
         border-color:#e2e2e2
     }
 }
+
 
 @media (prefers-reduced-motion:reduce){
 
@@ -749,19 +956,23 @@ main#ta-apps.ta-apps{
     }
 }
 
+
 .ta-apps-slot.empty{
     display:block;
 
     border-style:dashed;
 
     background:#fafafa;
+
     color:var(--muted);
 
     font-size:.9rem
 }
 
+
 .ta-apps-slot-num{
     display:grid;
+
     place-items:center;
 
     width:30px;
@@ -776,10 +987,13 @@ main#ta-apps.ta-apps{
     font-weight:700
 }
 
+
 .ta-apps-slot-name{
     font-weight:700;
+
     min-width:0
 }
+
 
 .ta-apps-slot-meta{
     display:block;
@@ -790,10 +1004,13 @@ main#ta-apps.ta-apps{
     color:var(--muted)
 }
 
+
 .ta-apps-slot-actions{
     display:flex;
+
     gap:4px
 }
+
 
 .ta-apps-slot-actions button{
     width:28px;
@@ -812,28 +1029,36 @@ main#ta-apps.ta-apps{
     cursor:pointer
 }
 
+
 .ta-apps-slot-actions button:hover:not(:disabled){
     background:#f4f6ff;
+
     border-color:var(--navy)
 }
 
+
 .ta-apps-slot-actions button:disabled{
     opacity:.35;
+
     cursor:default
 }
 
+
 .ta-apps-slot-actions button.remove:hover{
     background:#fdeceb;
+
     border-color:#b42318;
+
     color:#b42318
 }
 
 
-/* SPECIAL REQUESTS (COMPACT, ALWAYS VISIBLE) */
+/* SPECIAL REQUESTS */
 
 .ta-apps-notes{
     margin-bottom:12px
 }
+
 
 .ta-apps-notes label{
     display:block;
@@ -842,21 +1067,27 @@ main#ta-apps.ta-apps{
 
     font-size:1rem;
     font-weight:700;
+
     color:var(--navy)
 }
+
 
 .ta-apps-optional{
     font-size:.82rem;
     font-weight:400;
+
     color:var(--muted)
 }
 
+
 .ta-apps-notes textarea{
     height:76px;
+
     min-height:0;
 
     resize:none
 }
+
 
 .ta-apps-count{
     margin:4px 0 0;
@@ -864,39 +1095,48 @@ main#ta-apps.ta-apps{
     text-align:right;
 
     font-size:.78rem;
+
     color:var(--muted)
 }
 
 
-/* SUBMIT (ALWAYS AT THE BOTTOM OF THE PANEL) */
+/* SUBMIT */
 
 .ta-apps-panel-footer{
     display:grid;
+
     gap:8px
 }
 
+
 .ta-apps-message{
     width:100%;
+
     min-height:1.4em;
 
     margin:0;
 
     text-align:center;
+
     font-size:.88rem;
 
     color:var(--muted)
 }
 
+
 .ta-apps-message[data-state="error"]{
     color:#b42318
 }
+
 
 .ta-apps-message[data-state="success"]{
     color:#18703a
 }
 
+
 .ta-apps-panel-footer button{
     width:100%;
+
     min-height:48px;
 
     padding:10px 16px;
@@ -908,6 +1148,7 @@ main#ta-apps.ta-apps{
     color:#fff;
 
     font:inherit;
+
     font-size:.95rem;
     font-weight:700;
 
@@ -916,13 +1157,16 @@ main#ta-apps.ta-apps{
     cursor:pointer
 }
 
+
 .ta-apps-panel-footer button:hover{
     filter:brightness(.93)
 }
 
+
 .ta-apps-panel-footer button:disabled{
     opacity:.65;
-    cursor:wait
+
+    cursor:not-allowed
 }
 
 
@@ -930,11 +1174,22 @@ main#ta-apps.ta-apps{
 
 .ta-apps button:focus-visible{
     outline:3px solid #222;
+
     outline-offset:2px
 }
 
 
-/* TABLET: STACK THE COLUMNS WITH FIXED HEIGHT LISTS */
+/* DISABLED CLOSED-PERIOD CONTROLS */
+
+.ta-apps input:disabled,
+.ta-apps select:disabled,
+.ta-apps textarea:disabled,
+.ta-apps button:disabled{
+    opacity:.65
+}
+
+
+/* TABLET */
 
 @media (max-width:980px){
 
@@ -943,7 +1198,9 @@ main#ta-apps.ta-apps{
     }
 
     .ta-apps-fields{
-        grid-template-columns:1fr 1fr
+        grid-template-columns:
+            1fr
+            1fr
     }
 }
 
@@ -957,19 +1214,27 @@ main#ta-apps.ta-apps{
     }
 
     .ta-apps-slot{
-        grid-template-columns:30px minmax(0,1fr)
+        grid-template-columns:
+            30px
+            minmax(0,1fr)
     }
 
     .ta-apps-slot-actions{
         grid-column:1 / -1;
+
         justify-content:flex-end
     }
 }
+
 </style>
 
+
 <script data-wp-block-html="js">
+
 (() => {
+
   'use strict';
+
 
   /*
    * CONFIG
@@ -979,32 +1244,39 @@ main#ta-apps.ta-apps{
     window.taasConfig?.restBase
     || '/wp-json/taas/v1';
 
+
   let nonce =
     window.taasConfig?.nonce
     || window.wpApiSettings?.nonce
     || '';
 
+
   const DETAIL_PAGE_URL =
     '/applicant-details/';
 
+
   const NOTES_MAX =
     1000;
+
 
   const FALLBACK = {
     term:'Fall',
     year:2026
   };
 
-  const ENFORCE_STAGE =
-    false;
 
-  // Program filter value shown when a course first loads.
+  /*
+   * This now uses the professor_ranking stage supplied by
+   * /application-cycle.
+   */
+  const ENFORCE_STAGE =
+    true;
+
+
   const DEFAULT_PROGRAM =
     'phd';
 
-  // Application type shown when a course first loads.
-  // 'ranked' = students who ranked this course.
-  // 'all'    = every PhD student in the application pool.
+
   const DEFAULT_APPLICATION =
     'ranked';
 
@@ -1014,7 +1286,10 @@ main#ta-apps.ta-apps{
    */
 
   const esc = (value) =>
-    String(value ?? '').replace(
+    String(
+      value
+      ?? ''
+    ).replace(
       /[\u0026<>"']/g,
       (character) => ({
         '\u0026':'\u0026amp;',
@@ -1026,16 +1301,25 @@ main#ta-apps.ta-apps{
     );
 
 
-  // Yes / No, or a dash when the answer is not known.
   const yesNo = (value) => {
 
-    if (value === true) {
+    if (
+      value
+      === true
+    ) {
+
       return 'Yes';
     }
 
-    if (value === false) {
+
+    if (
+      value
+      === false
+    ) {
+
       return 'No';
     }
+
 
     return '—';
   };
@@ -1043,42 +1327,70 @@ main#ta-apps.ta-apps{
 
   const fmtGpa = (value) => {
 
-    if (value === null) {
+    if (
+      value
+      === null
+    ) {
+
       return '—';
     }
 
-    if (value === undefined) {
+
+    if (
+      value
+      === undefined
+    ) {
+
       return '—';
     }
 
-    return Number(value)
-      .toFixed(2);
+
+    return Number(
+      value
+    ).toFixed(
+      2
+    );
   };
 
 
-  // The rank a student gave a course (1 is their first choice).
-  // N/A when the student did not rank it.
   const fmtRank = (value) => {
 
-    if (value === null) {
+    if (
+      value
+      === null
+    ) {
+
       return 'N/A';
     }
 
-    if (value === undefined) {
+
+    if (
+      value
+      === undefined
+    ) {
+
       return 'N/A';
     }
 
-    return String(value);
+
+    return String(
+      value
+    );
   };
 
 
   const normalizeProgram = (value) =>
-    String(value || '')
+    String(
+      value
+      || ''
+    )
       .trim()
       .toLowerCase();
 
 
-  function fwsValue(applicant) {
+  function fwsValue(
+    applicant
+  ) {
 
     const program =
       normalizeProgram(
@@ -1087,8 +1399,8 @@ main#ta-apps.ta-apps{
 
 
     if (
-      program !==
-      'undergraduate'
+      program
+      !== 'undergraduate'
     ) {
 
       return '—';
@@ -1104,17 +1416,29 @@ main#ta-apps.ta-apps{
         .toLowerCase();
 
 
-    if (value === 'yes') {
+    if (
+      value
+      === 'yes'
+    ) {
+
       return 'Yes';
     }
 
 
-    if (value === 'no') {
+    if (
+      value
+      === 'no'
+    ) {
+
       return 'No';
     }
 
 
-    if (value === 'not_applicable') {
+    if (
+      value
+      === 'not_applicable'
+    ) {
+
       return 'N/A';
     }
 
@@ -1123,11 +1447,209 @@ main#ta-apps.ta-apps{
   }
 
 
+  /*
+   * PROFESSOR RANKING PERIOD
+   */
 
+  function formatCycleDate(
+    value
+  ) {
+
+    if (!value) {
+      return null;
+    }
+
+
+    const date =
+      new Date(
+        value
+      );
+
+
+    if (
+      !Number.isFinite(
+        date.getTime()
+      )
+    ) {
+
+      return null;
+    }
+
+
+    return new Intl.DateTimeFormat(
+      'en-US',
+      {
+        timeZone:
+          'America/New_York',
+
+        month:
+          'long',
+
+        day:
+          'numeric',
+
+        year:
+          'numeric',
+
+        hour:
+          'numeric',
+
+        minute:
+          '2-digit',
+
+        timeZoneName:
+          'short'
+      }
+    ).format(
+      date
+    );
+  }
+
+
+  function updateProfessorCycleStatus(
+    cycle
+  ) {
+
+    /*
+     * No current application cycle means there is no ranking
+     * window to edit within.
+     */
+    if (!cycle) {
+
+      el.cycleStatus.textContent =
+        'No professor ranking period has been configured.';
+
+
+      el.cycleStatus.dataset.state =
+        'closed';
+
+
+      return false;
+    }
+
+
+    /*
+     * Newer API responses expose every active stage in `stages`.
+     * Falling back to `stage` keeps this compatible with an older
+     * response shape.
+     */
+    const stages =
+      cycle.stages
+      ?? (
+        cycle.stage
+          ? [cycle.stage]
+          : []
+      );
+
+
+    const isOpen =
+      stages.includes(
+        'professor_ranking'
+      );
+
+
+    const rankingDates =
+      cycle.stage_dates
+        ?.professor_ranking;
+
+
+    const opens =
+      formatCycleDate(
+        rankingDates?.start_at
+      );
+
+
+    const closes =
+      formatCycleDate(
+        rankingDates?.end_at
+      );
+
+
+    /*
+     * Open ranking period.
+     */
+    if (isOpen) {
+
+      el.cycleStatus.textContent =
+        closes
+
+          ? `Professor ranking is open until ${closes}.`
+
+          : 'Professor ranking is currently open.';
+
+
+      el.cycleStatus.dataset.state =
+        'open';
+
+
+      return true;
+    }
+
+
+    /*
+     * Closed right now, but scheduled to open in the future.
+     */
+    const startTime =
+      rankingDates?.start_at
+
+        ? new Date(
+            rankingDates.start_at
+          ).getTime()
+
+        : null;
+
+
+    if (
+      Number.isFinite(
+        startTime
+      )
+      && startTime
+        > Date.now()
+    ) {
+
+      if (opens) {
+
+        el.cycleStatus.textContent =
+          closes
+
+            ? `Professor ranking opens ${opens} and closes ${closes}.`
+
+            : `Professor ranking opens ${opens}.`;
+
+      } else {
+
+        el.cycleStatus.textContent =
+          'Professor ranking has not opened yet.';
+      }
+
+    } else {
+
+      /*
+       * The ranking period has ended or has no active dates.
+       */
+      el.cycleStatus.textContent =
+        'Professor ranking is closed.';
+    }
+
+
+    el.cycleStatus.dataset.state =
+      'closed';
+
+
+    return false;
+  }
+
+
+  /*
+   * REST NONCE
+   */
 
   async function ensureNonce() {
 
-    if (nonce) {
+    if (
+      nonce
+    ) {
+
       return;
     }
 
@@ -1138,21 +1660,28 @@ main#ta-apps.ta-apps{
         await fetch(
           '/wp-admin/admin-ajax.php?action=rest-nonce',
           {
-            credentials:'same-origin'
+            credentials:
+              'same-origin'
           }
         );
 
 
       const text =
-        (await response.text())
+        (
+          await response.text()
+        )
           .trim();
 
 
-      if (response.ok) {
+      if (
+        response.ok
+      ) {
 
         if (
           /^[a-z0-9]{6,20}$/i
-            .test(text)
+            .test(
+              text
+            )
         ) {
 
           nonce =
@@ -1160,7 +1689,9 @@ main#ta-apps.ta-apps{
         }
       }
 
-    } catch (error) {
+    } catch (
+      error
+    ) {
 
       console.warn(
         'Could not retrieve REST nonce.',
@@ -1179,27 +1710,38 @@ main#ta-apps.ta-apps{
 
 
     const headers = {
-      'Content-Type':'application/json'
+      'Content-Type':
+        'application/json'
     };
 
 
-    if (nonce) {
+    if (
+      nonce
+    ) {
 
-      headers['X-WP-Nonce'] =
+      headers[
+        'X-WP-Nonce'
+      ] =
         nonce;
     }
 
 
     const response =
       await fetch(
-        API_BASE + path,
+        API_BASE
+        + path,
         {
-          credentials:'same-origin',
+          credentials:
+            'same-origin',
+
           ...options,
 
           headers:{
             ...headers,
-            ...(options.headers || {})
+            ...(
+              options.headers
+              || {}
+            )
           }
         }
       );
@@ -1208,10 +1750,14 @@ main#ta-apps.ta-apps{
     const data =
       await response
         .json()
-        .catch(() => ({}));
+        .catch(
+          () => ({})
+        );
 
 
-    if (!response.ok) {
+    if (
+      !response.ok
+    ) {
 
       const error =
         new Error(
@@ -1249,47 +1795,65 @@ main#ta-apps.ta-apps{
 
       case 'taas_stage_closed':
 
-        return 'Professor ranking is not open right now.';
+        return (
+          'Professor ranking is not open right now.'
+        );
 
 
       case 'taas_not_found':
 
-        return 'That course or applicant could not be found.';
+        return (
+          'That course or applicant could not be found.'
+        );
 
 
       case 'taas_no_current_cycle':
 
-        return 'No application cycle has been set up yet.';
+        return (
+          'No application cycle has been set up yet.'
+        );
 
 
       case 'taas_invalid_ranking':
 
-        return 'Your ranking is not valid.';
+        return (
+          'Your ranking is not valid.'
+        );
 
 
       case 'rest_invalid_param':
 
-        return 'Something in your submission was invalid.';
+        return (
+          'Something in your submission was invalid.'
+        );
 
 
       case 'rest_missing_callback_param':
 
-        return 'Your submission was missing required data.';
+        return (
+          'Your submission was missing required data.'
+        );
 
 
       case 'rest_cookie_invalid_nonce':
 
-        return 'Your session expired. Please refresh the page.';
+        return (
+          'Your session expired. Please refresh the page.'
+        );
 
 
       case 'taas_unauthorized':
 
-        return 'You are not signed in.';
+        return (
+          'You are not signed in.'
+        );
 
 
       case 'taas_forbidden':
 
-        return 'Your account does not have access to this page.';
+        return (
+          'Your account does not have access to this page.'
+        );
     }
 
 
@@ -1304,12 +1868,10 @@ main#ta-apps.ta-apps{
    * STATE
    */
 
-  // Saved work for each course (ranking and notes) while the page is open.
   const courseState =
     new Map();
 
 
-  // Applicant lists by course id so each course is only requested once.
   const applicationsCache =
     new Map();
 
@@ -1330,10 +1892,6 @@ main#ta-apps.ta-apps{
     '';
 
 
-
-
-  // Application id just added to the ranking. The ranking list scrolls to
-  // it and highlights it once, then this is cleared.
   let justAdded =
     null;
 
@@ -1373,7 +1931,8 @@ main#ta-apps.ta-apps{
 
     params.set(
       'course',
-      forCourseId ?? courseId
+      forCourseId
+      ?? courseId
     );
 
 
@@ -1394,7 +1953,10 @@ main#ta-apps.ta-apps{
   ) {
 
     if (
-      !applicationsCache.has(id)
+      !applicationsCache
+        .has(
+          id
+        )
     ) {
 
       const request =
@@ -1417,10 +1979,12 @@ main#ta-apps.ta-apps{
         );
 
 
-      // A failed request is not kept, so the next try asks again.
       request.catch(
         () =>
-          applicationsCache.delete(id)
+          applicationsCache
+            .delete(
+              id
+            )
       );
 
 
@@ -1431,12 +1995,14 @@ main#ta-apps.ta-apps{
     }
 
 
-    return applicationsCache.get(id);
+    return applicationsCache.get(
+      id
+    );
   }
 
 
   /*
-   * ROWS FOR THE APPLICANTS TABLE
+   * ROWS
    */
 
   function courseRows() {
@@ -1457,12 +2023,12 @@ main#ta-apps.ta-apps{
   }
 
 
-  // True once the API sends student_preference_rank for this course.
-  // The Application Type filter needs it, so the filter stays hidden
-  // (and is not applied) until then.
   function rankKnown() {
 
-    if (!current) {
+    if (
+      !current
+    ) {
+
       return false;
     }
 
@@ -1477,7 +2043,6 @@ main#ta-apps.ta-apps{
 
   /*
    * FILTERING
-   * Every selected filter must match.
    */
 
   function isAllPhdMode() {
@@ -1499,7 +2064,9 @@ main#ta-apps.ta-apps{
         .toLowerCase();
 
 
-    if (name) {
+    if (
+      name
+    ) {
 
       if (
         !String(
@@ -1507,7 +2074,9 @@ main#ta-apps.ta-apps{
           || ''
         )
           .toLowerCase()
-          .includes(name)
+          .includes(
+            name
+          )
       ) {
 
         return false;
@@ -1546,7 +2115,8 @@ main#ta-apps.ta-apps{
     ) {
 
       if (
-        row.gpa === null
+        row.gpa
+        === null
       ) {
 
         return false;
@@ -1554,7 +2124,8 @@ main#ta-apps.ta-apps{
 
 
       if (
-        row.gpa === undefined
+        row.gpa
+        === undefined
       ) {
 
         return false;
@@ -1562,7 +2133,9 @@ main#ta-apps.ta-apps{
 
 
       if (
-        Number(row.gpa)
+        Number(
+          row.gpa
+        )
         < 3.5
       ) {
 
@@ -1578,7 +2151,8 @@ main#ta-apps.ta-apps{
       if (
         normalizeProgram(
           row.enrollment_status
-        ) !== 'phd'
+        )
+        !== 'phd'
       ) {
 
         return false;
@@ -1590,12 +2164,15 @@ main#ta-apps.ta-apps{
         el.filterProgram.value;
 
 
-      if (program) {
+      if (
+        program
+      ) {
 
         if (
           normalizeProgram(
             row.enrollment_status
-          ) !== program
+          )
+          !== program
         ) {
 
           return false;
@@ -1609,12 +2186,18 @@ main#ta-apps.ta-apps{
 
         const hasRank =
           !(
-            row.student_preference_rank === null
-            || row.student_preference_rank === undefined
+            row.student_preference_rank
+              === null
+
+            || row.student_preference_rank
+              === undefined
           );
 
 
-        if (!hasRank) {
+        if (
+          !hasRank
+        ) {
+
           return false;
         }
       }
@@ -1642,15 +2225,20 @@ main#ta-apps.ta-apps{
 
 
     if (
-      current.byId.has(id)
+      current.byId.has(
+        id
+      )
     ) {
 
       const position =
-        current.ranking.indexOf(id);
+        current.ranking.indexOf(
+          id
+        );
 
 
       if (
-        position >= 0
+        position
+        >= 0
       ) {
 
         action = `
@@ -1694,20 +2282,27 @@ main#ta-apps.ta-apps{
         </td>
 
         <td class="name">
+
           <a
             class="ta-apps-link"
             href="${href}">
+
             ${esc(
               row.student_name
               || '—'
             )}
+
           </a>
+
           <span class="ta-apps-sub">
+
             ${esc(
               row.enrollment_status
               ?? '—'
             )}
+
           </span>
+
         </td>
 
         <td>
@@ -1725,7 +2320,9 @@ main#ta-apps.ta-apps{
 
         <td>
           ${esc(
-            fwsValue(row)
+            fwsValue(
+              row
+            )
           )}
         </td>
 
@@ -1762,6 +2359,7 @@ main#ta-apps.ta-apps{
       <table class="ta-apps-table">
 
         <thead>
+
           <tr>
 
             <th>
@@ -1770,15 +2368,24 @@ main#ta-apps.ta-apps{
               </span>
             </th>
 
-            <th>Name</th>
+            <th>
+              Name
+            </th>
 
-            <th>Major</th>
+            <th>
+              Major
+            </th>
 
-            <th>GPA</th>
+            <th>
+              GPA
+            </th>
 
-            <th>FWS</th>
+            <th>
+              FWS
+            </th>
 
-            <th title="The rank this student gave this course">
+            <th
+              title="The rank this student gave this course">
               Preference Ranking
             </th>
 
@@ -1791,14 +2398,19 @@ main#ta-apps.ta-apps{
             </th>
 
           </tr>
+
         </thead>
 
         <tbody>
 
           ${rows.map(
             (row) =>
-              rowHtml(row)
-          ).join('')}
+              rowHtml(
+                row
+              )
+          ).join(
+            ''
+          )}
 
         </tbody>
 
@@ -1826,10 +2438,19 @@ main#ta-apps.ta-apps{
 
       const programText =
         {
-          phd:'PhD students',
-          masters:'Masters students',
-          undergraduate:'Undergraduate students'
-        }[el.filterProgram.value]
+          phd:
+            'PhD students',
+
+          masters:
+            'Masters students',
+
+          undergraduate:
+            'Undergraduate students'
+
+        }[
+          el.filterProgram.value
+        ]
+
         || 'students from all programs';
 
 
@@ -1839,13 +2460,17 @@ main#ta-apps.ta-apps{
 
 
     const noun =
-      count === 1
+      count
+      === 1
+
         ? 'applicant'
         : 'applicants';
 
 
     const scrollHint =
-      count > 5
+      count
+      > 5
+
         ? ' · Scroll the list to see everyone'
         : '';
 
@@ -1860,7 +2485,10 @@ main#ta-apps.ta-apps{
 
   function renderApplicants() {
 
-    if (!current) {
+    if (
+      !current
+    ) {
+
       return;
     }
 
@@ -1872,7 +2500,9 @@ main#ta-apps.ta-apps{
       courseRows();
 
 
-    if (!rows.length) {
+    if (
+      !rows.length
+    ) {
 
       el.summary.textContent =
         '';
@@ -1892,10 +2522,14 @@ main#ta-apps.ta-apps{
       );
 
 
-    if (!visible.length) {
+    if (
+      !visible.length
+    ) {
 
       el.summary.textContent =
-        selectionText(0);
+        selectionText(
+          0
+        );
 
 
       el.applicants.innerHTML =
@@ -1921,14 +2555,16 @@ main#ta-apps.ta-apps{
 
   /*
    * RANKING
-   * PhD students always stay above Undergraduate / Masters students.
    */
 
   function isPhdApplicant(
     applicant
   ) {
 
-    if (!applicant) {
+    if (
+      !applicant
+    ) {
+
       return false;
     }
 
@@ -1936,7 +2572,8 @@ main#ta-apps.ta-apps{
     return (
       normalizeProgram(
         applicant.enrollment_status
-      ) === 'phd'
+      )
+      === 'phd'
     );
   }
 
@@ -1958,23 +2595,34 @@ main#ta-apps.ta-apps{
       (id) => {
 
         const applicant =
-          byId.get(id);
+          byId.get(
+            id
+          );
 
 
-        if (!applicant) {
+        if (
+          !applicant
+        ) {
+
           return;
         }
 
 
         if (
-          isPhdApplicant(applicant)
+          isPhdApplicant(
+            applicant
+          )
         ) {
 
-          phd.push(id);
+          phd.push(
+            id
+          );
 
         } else {
 
-          others.push(id);
+          others.push(
+            id
+          );
         }
       }
     );
@@ -1994,10 +2642,15 @@ main#ta-apps.ta-apps{
   ) {
 
     const applicant =
-      current.byId.get(id);
+      current.byId.get(
+        id
+      );
 
 
-    if (!applicant) {
+    if (
+      !applicant
+    ) {
+
       return '';
     }
 
@@ -2012,7 +2665,9 @@ main#ta-apps.ta-apps{
 
 
     const slotClass =
-      id === justAdded
+      id
+      === justAdded
+
         ? 'ta-apps-slot is-new'
         : 'ta-apps-slot';
 
@@ -2023,7 +2678,6 @@ main#ta-apps.ta-apps{
         <span class="ta-apps-slot-num">
           ${index + 1}
         </span>
-
 
         <span class="ta-apps-slot-name">
 
@@ -2036,7 +2690,6 @@ main#ta-apps.ta-apps{
             )}
 
           </a>
-
 
           <span class="ta-apps-slot-meta">
 
@@ -2055,7 +2708,6 @@ main#ta-apps.ta-apps{
 
         </span>
 
-
         <span class="ta-apps-slot-actions">
 
           <button
@@ -2071,7 +2723,6 @@ main#ta-apps.ta-apps{
 
           </button>
 
-
           <button
             type="button"
             data-move="down"
@@ -2084,7 +2735,6 @@ main#ta-apps.ta-apps{
             ▼
 
           </button>
-
 
           <button
             type="button"
@@ -2105,7 +2755,10 @@ main#ta-apps.ta-apps{
 
   function renderRanking() {
 
-    if (!current) {
+    if (
+      !current
+    ) {
+
       return;
     }
 
@@ -2121,7 +2774,9 @@ main#ta-apps.ta-apps{
       current.ranking.filter(
         (id) =>
           isPhdApplicant(
-            current.byId.get(id)
+            current.byId.get(
+              id
+            )
           )
       );
 
@@ -2130,7 +2785,9 @@ main#ta-apps.ta-apps{
       current.ranking.filter(
         (id) =>
           !isPhdApplicant(
-            current.byId.get(id)
+            current.byId.get(
+              id
+            )
           )
       );
 
@@ -2145,16 +2802,28 @@ main#ta-apps.ta-apps{
 
     parts.push(`
       <li class="ta-apps-ranking-divider">
-        <span>PhD Students</span>
-        <span class="ta-apps-ranking-divider-count">${phdIds.length}</span>
+
+        <span>
+          PhD Students
+        </span>
+
+        <span class="ta-apps-ranking-divider-count">
+          ${phdIds.length}
+        </span>
+
       </li>
     `);
 
 
-    if (phdIds.length) {
+    if (
+      phdIds.length
+    ) {
 
       phdIds.forEach(
-        (id, groupIndex) => {
+        (
+          id,
+          groupIndex
+        ) => {
 
           const index =
             groupIndex;
@@ -2164,8 +2833,10 @@ main#ta-apps.ta-apps{
             renderRankingSlot(
               id,
               index,
-              groupIndex === 0,
-              groupIndex === phdIds.length - 1
+              groupIndex
+                === 0,
+              groupIndex
+                === phdIds.length - 1
             )
           );
         }
@@ -2183,16 +2854,28 @@ main#ta-apps.ta-apps{
 
     parts.push(`
       <li class="ta-apps-ranking-divider secondary">
-        <span>Undergraduate / Masters</span>
-        <span class="ta-apps-ranking-divider-count">${otherIds.length}</span>
+
+        <span>
+          Undergraduate / Masters
+        </span>
+
+        <span class="ta-apps-ranking-divider-count">
+          ${otherIds.length}
+        </span>
+
       </li>
     `);
 
 
-    if (otherIds.length) {
+    if (
+      otherIds.length
+    ) {
 
       otherIds.forEach(
-        (id, groupIndex) => {
+        (
+          id,
+          groupIndex
+        ) => {
 
           const index =
             phdIds.length
@@ -2203,8 +2886,10 @@ main#ta-apps.ta-apps{
             renderRankingSlot(
               id,
               index,
-              groupIndex === 0,
-              groupIndex === otherIds.length - 1
+              groupIndex
+                === 0,
+              groupIndex
+                === otherIds.length - 1
             )
           );
         }
@@ -2221,7 +2906,9 @@ main#ta-apps.ta-apps{
 
 
     el.ranking.innerHTML =
-      parts.join('');
+      parts.join(
+        ''
+      );
 
 
     const fresh =
@@ -2230,12 +2917,17 @@ main#ta-apps.ta-apps{
       );
 
 
-    if (fresh) {
+    if (
+      fresh
+    ) {
 
-      if (fresh.scrollIntoView) {
+      if (
+        fresh.scrollIntoView
+      ) {
 
         fresh.scrollIntoView({
-          block:'nearest'
+          block:
+            'nearest'
         });
       }
     }
@@ -2320,7 +3012,9 @@ main#ta-apps.ta-apps{
 
   function saveNotes() {
 
-    if (current) {
+    if (
+      current
+    ) {
 
       current.notes =
         el.requests.value;
@@ -2369,7 +3063,6 @@ main#ta-apps.ta-apps{
     updateNotesCount();
 
 
-    // Each course opens with the default filters.
     el.name.value =
       '';
 
@@ -2416,18 +3109,25 @@ main#ta-apps.ta-apps{
       id;
 
 
-    say('');
+    say(
+      ''
+    );
 
 
     if (
-      courseState.has(id)
+      courseState.has(
+        id
+      )
     ) {
 
       current =
-        courseState.get(id);
+        courseState.get(
+          id
+        );
 
 
       applyCourseToPage();
+
 
       return;
     }
@@ -2454,7 +3154,9 @@ main#ta-apps.ta-apps{
       const results =
         await Promise.all([
 
-          getApplications(id),
+          getApplications(
+            id
+          ),
 
           api(
             `/professor/courses/${id}/ranking`
@@ -2464,7 +3166,8 @@ main#ta-apps.ta-apps{
 
 
       if (
-        courseId !== id
+        courseId
+        !== id
       ) {
 
         return;
@@ -2472,11 +3175,15 @@ main#ta-apps.ta-apps{
 
 
       const applicants =
-        results[0];
+        results[
+          0
+        ];
 
 
       const saved =
-        results[1];
+        results[
+          1
+        ];
 
 
       const byId =
@@ -2495,9 +3202,14 @@ main#ta-apps.ta-apps{
 
       const ranking =
         prioritizePhdRanking(
-          [...saved.ranking]
+          [
+            ...saved.ranking
+          ]
             .sort(
-              (first, second) =>
+              (
+                first,
+                second
+              ) =>
                 first.rank
                 - second.rank
             )
@@ -2513,6 +3225,7 @@ main#ta-apps.ta-apps{
                   applicationId
                 )
             ),
+
           byId
         );
 
@@ -2540,8 +3253,9 @@ main#ta-apps.ta-apps{
 
       applyCourseToPage();
 
-
-    } catch (error) {
+    } catch (
+      error
+    ) {
 
       console.error(
         'TA page: could not load course',
@@ -2550,7 +3264,8 @@ main#ta-apps.ta-apps{
 
 
       if (
-        courseId !== id
+        courseId
+        !== id
       ) {
 
         return;
@@ -2599,9 +3314,13 @@ main#ta-apps.ta-apps{
       );
 
 
-    if (add) {
+    if (
+      add
+    ) {
 
-      if (current) {
+      if (
+        current
+      ) {
 
         const id =
           Number(
@@ -2611,11 +3330,15 @@ main#ta-apps.ta-apps{
 
         if (
           !current.ranking
-            .includes(id)
+            .includes(
+              id
+            )
         ) {
 
           current.ranking
-            .push(id);
+            .push(
+              id
+            );
 
 
           current.ranking =
@@ -2630,7 +3353,10 @@ main#ta-apps.ta-apps{
         }
 
 
-        say('');
+        say(
+          ''
+        );
+
 
         renderAll();
       }
@@ -2640,9 +3366,13 @@ main#ta-apps.ta-apps{
     }
 
 
-    if (move) {
+    if (
+      move
+    ) {
 
-      if (current) {
+      if (
+        current
+      ) {
 
         const index =
           Number(
@@ -2659,7 +3389,8 @@ main#ta-apps.ta-apps{
 
 
         if (
-          newIndex < 0
+          newIndex
+          < 0
         ) {
 
           return;
@@ -2677,19 +3408,28 @@ main#ta-apps.ta-apps{
 
         const currentApplicant =
           current.byId.get(
-            current.ranking[index]
+            current.ranking[
+              index
+            ]
           );
 
 
         const otherApplicant =
           current.byId.get(
-            current.ranking[newIndex]
+            current.ranking[
+              newIndex
+            ]
           );
 
 
         if (
-          isPhdApplicant(currentApplicant)
-          !== isPhdApplicant(otherApplicant)
+          isPhdApplicant(
+            currentApplicant
+          )
+          !==
+          isPhdApplicant(
+            otherApplicant
+          )
         ) {
 
           return;
@@ -2697,18 +3437,29 @@ main#ta-apps.ta-apps{
 
 
         const temp =
-          current.ranking[index];
+          current.ranking[
+            index
+          ];
 
 
-        current.ranking[index] =
-          current.ranking[newIndex];
+        current.ranking[
+          index
+        ] =
+          current.ranking[
+            newIndex
+          ];
 
 
-        current.ranking[newIndex] =
+        current.ranking[
+          newIndex
+        ] =
           temp;
 
 
-        say('');
+        say(
+          ''
+        );
+
 
         renderAll();
       }
@@ -2718,9 +3469,13 @@ main#ta-apps.ta-apps{
     }
 
 
-    if (remove) {
+    if (
+      remove
+    ) {
 
-      if (current) {
+      if (
+        current
+      ) {
 
         current.ranking.splice(
           Number(
@@ -2730,7 +3485,10 @@ main#ta-apps.ta-apps{
         );
 
 
-        say('');
+        say(
+          ''
+        );
+
 
         renderAll();
       }
@@ -2756,7 +3514,9 @@ main#ta-apps.ta-apps{
       );
 
 
-    if (row) {
+    if (
+      row
+    ) {
 
       window.location.href =
         row.dataset.href;
@@ -2766,12 +3526,14 @@ main#ta-apps.ta-apps{
 
   /*
    * SUBMIT
-   * Full replace. An empty list clears the ranking.
    */
 
   async function submit() {
 
-    if (!current) {
+    if (
+      !current
+    ) {
+
       return;
     }
 
@@ -2796,7 +3558,10 @@ main#ta-apps.ta-apps{
         );
 
 
-      if (!confirmed) {
+      if (
+        !confirmed
+      ) {
+
         return;
       }
     }
@@ -2817,7 +3582,8 @@ main#ta-apps.ta-apps{
         await api(
           `/professor/courses/${courseId}/ranking`,
           {
-            method:'POST',
+            method:
+              'POST',
 
             body:
               JSON.stringify({
@@ -2848,9 +3614,14 @@ main#ta-apps.ta-apps{
 
       current.ranking =
         prioritizePhdRanking(
-          [...saved.ranking]
+          [
+            ...saved.ranking
+          ]
             .sort(
-              (first, second) =>
+              (
+                first,
+                second
+              ) =>
                 first.rank
                 - second.rank
             )
@@ -2862,8 +3633,11 @@ main#ta-apps.ta-apps{
             )
             .filter(
               (id) =>
-                current.byId.has(id)
+                current.byId.has(
+                  id
+                )
             ),
+
           current.byId
         );
 
@@ -2878,6 +3652,7 @@ main#ta-apps.ta-apps{
 
 
       updateNotesCount();
+
 
       renderAll();
 
@@ -2895,8 +3670,9 @@ main#ta-apps.ta-apps{
         'success'
       );
 
-
-    } catch (error) {
+    } catch (
+      error
+    ) {
 
       console.error(
         'TA page: submit failed',
@@ -2928,6 +3704,11 @@ main#ta-apps.ta-apps{
         null;
 
 
+      /*
+       * The application cycle endpoint is available even outside
+       * the professor stage, allowing this page to display its
+       * current open/closed state.
+       */
       try {
 
         cycle =
@@ -2935,10 +3716,16 @@ main#ta-apps.ta-apps{
             '/application-cycle'
           );
 
-      } catch (error) {
+      } catch (
+        error
+      ) {
 
+        /*
+         * 404 is treated as no configured cycle.
+         */
         if (
-          error.status !== 404
+          error.status
+          !== 404
         ) {
 
           throw error;
@@ -2958,13 +3745,17 @@ main#ta-apps.ta-apps{
 
 
       const term =
-        params.get('term')
+        params.get(
+          'term'
+        )
         || cycle?.term
         || FALLBACK.term;
 
 
       const year =
-        params.get('year')
+        params.get(
+          'year'
+        )
         || cycle?.year
         || FALLBACK.year;
 
@@ -2973,41 +3764,131 @@ main#ta-apps.ta-apps{
         `${term} ${year}`;
 
 
-      if (ENFORCE_STAGE) {
-
-        if (cycle) {
-
-          if (
-            cycle.stage
-            !== 'professor_ranking'
-          ) {
-
-            el.title.textContent =
-              'Ranking is not open';
+      /*
+       * Show the ranking window and determine whether professors
+       * can currently edit their preferences.
+       */
+      const professorRankingOpen =
+        updateProfessorCycleStatus(
+          cycle
+        );
 
 
-            el.progress.textContent =
-              cycleLabel;
+      /*
+       * Do not load the editable ranking interface when the
+       * professor ranking stage is closed.
+       *
+       * The backend also enforces this stage, so this frontend
+       * check is for clear user feedback rather than security.
+       */
+      if (
+        ENFORCE_STAGE
+        && !professorRankingOpen
+      ) {
+
+        el.title.textContent =
+          'Ranking is not open';
 
 
-            el.applicants.textContent =
-              '';
+        el.progress.textContent =
+          cycleLabel;
 
 
-            el.submit.disabled =
-              true;
+        el.applicants.textContent =
+          '';
 
 
-            say(
-              'Professor ranking is not open right now.',
-              'error'
-            );
+        el.ranking.innerHTML =
+          '';
 
 
-            return;
-          }
-        }
+        el.counter.textContent =
+          '0';
+
+
+        el.submit.disabled =
+          true;
+
+
+        el.courseSelect.disabled =
+          true;
+
+
+        el.name.disabled =
+          true;
+
+
+        el.filterProgram.disabled =
+          true;
+
+
+        el.filterApplication.disabled =
+          true;
+
+
+        el.filterTaken.disabled =
+          true;
+
+
+        el.filterTa.disabled =
+          true;
+
+
+        el.filterGpa.disabled =
+          true;
+
+
+        el.clearFilters.disabled =
+          true;
+
+
+        el.requests.disabled =
+          true;
+
+
+        say(
+          'Professor rankings can only be edited during the professor ranking period.',
+          'error'
+        );
+
+
+        return;
       }
+
+
+      /*
+       * If the stage is open, make sure controls are available.
+       */
+      el.courseSelect.disabled =
+        false;
+
+
+      el.name.disabled =
+        false;
+
+
+      el.filterApplication.disabled =
+        false;
+
+
+      el.filterTaken.disabled =
+        false;
+
+
+      el.filterTa.disabled =
+        false;
+
+
+      el.filterGpa.disabled =
+        false;
+
+
+      el.clearFilters.disabled =
+        false;
+
+
+      el.requests.disabled =
+        false;
 
 
       const courseParams =
@@ -3090,15 +3971,20 @@ main#ta-apps.ta-apps{
               ${esc(course.course_name)}
             </option>
           `
-        ).join('');
+        ).join(
+          ''
+        );
 
 
       await loadCourse(
-        courses[0].course_id
+        courses[
+          0
+        ].course_id
       );
 
-
-    } catch (error) {
+    } catch (
+      error
+    ) {
 
       console.error(
         'TA page: could not start',
@@ -3111,6 +3997,7 @@ main#ta-apps.ta-apps{
         === 'taas_stage_closed'
 
           ? 'Ranking is not open'
+
           : 'Could not load courses';
 
 
@@ -3120,6 +4007,20 @@ main#ta-apps.ta-apps{
 
       el.submit.disabled =
         true;
+
+
+      if (
+        el.cycleStatus.textContent
+        === 'Loading professor ranking period...'
+      ) {
+
+        el.cycleStatus.textContent =
+          'The professor ranking period could not be loaded.';
+
+
+        el.cycleStatus.dataset.state =
+          'closed';
+      }
 
 
       say(
@@ -3143,105 +4044,132 @@ main#ta-apps.ta-apps{
           '#ta-apps'
         ),
 
+
       courseSelect:
         document.querySelector(
           '#ta-course-select'
         ),
+
 
       name:
         document.querySelector(
           '#ta-search-name'
         ),
 
+
       title:
         document.querySelector(
           '#ta-course-title'
         ),
+
 
       progress:
         document.querySelector(
           '#ta-apps-progress'
         ),
 
+
+      cycleStatus:
+        document.querySelector(
+          '#ta-professor-cycle-status'
+        ),
+
+
       filterProgram:
         document.querySelector(
           '#filter-program'
         ),
+
 
       filterApplication:
         document.querySelector(
           '#filter-application'
         ),
 
+
       applicationField:
         document.querySelector(
           '#ta-application-field'
         ),
+
 
       filterTaken:
         document.querySelector(
           '#filter-taken'
         ),
 
+
       filterTa:
         document.querySelector(
           '#filter-ta'
         ),
+
 
       filterGpa:
         document.querySelector(
           '#filter-gpa'
         ),
 
+
       clearFilters:
         document.querySelector(
           '#clear-filters'
         ),
+
 
       heading:
         document.querySelector(
           '#ta-applicants-heading'
         ),
 
+
       help:
         document.querySelector(
           '#ta-applicants-help'
         ),
+
 
       applicants:
         document.querySelector(
           '#ta-applicants'
         ),
 
+
       summary:
         document.querySelector(
           '#ta-applicants-summary'
         ),
+
 
       ranking:
         document.querySelector(
           '#ta-ranking'
         ),
 
+
       counter:
         document.querySelector(
           '#ta-rank-counter'
         ),
+
 
       requests:
         document.querySelector(
           '#ta-requests'
         ),
 
+
       requestsCount:
         document.querySelector(
           '#ta-requests-count'
         ),
 
+
       msg:
         document.querySelector(
           '#ta-apps-message'
         ),
+
 
       submit:
         document.querySelector(
@@ -3252,11 +4180,12 @@ main#ta-apps.ta-apps{
 
 
     if (
-      Object.values(el)
-        .some(
-          (node) =>
-            !node
-        )
+      Object.values(
+        el
+      ).some(
+        (node) =>
+          !node
+      )
     ) {
 
       console.error(
@@ -3330,6 +4259,7 @@ main#ta-apps.ta-apps{
       el.filterTaken,
       el.filterTa,
       el.filterGpa
+
     ].forEach(
       (filter) =>
         filter.addEventListener(
@@ -3368,6 +4298,7 @@ main#ta-apps.ta-apps{
 
 
         syncApplicationMode();
+
 
         renderApplicants();
       }
@@ -3411,5 +4342,6 @@ main#ta-apps.ta-apps{
   }
 
 })();
+
 </script>
 <!-- /wp:html -->
