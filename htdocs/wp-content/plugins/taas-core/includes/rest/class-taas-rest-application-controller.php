@@ -16,7 +16,8 @@ defined( 'ABSPATH' ) || exit;
  * A match is not a separate record: PATCH makes one by setting an application's
  * match_status and assigned_hours. The server does not compare a match to the
  * rankings, the course's remaining hours or the student's available_hours, since
- * the admin decides every match.
+ * the admin decides every match. Once the current cycle's term is released, an
+ * application can still be Matched or Rejected but not set back to Pending.
  */
 final class TAAS_REST_Application_Controller extends TAAS_REST_Resource_Controller {
 
@@ -131,6 +132,11 @@ final class TAAS_REST_Application_Controller extends TAAS_REST_Resource_Controll
 
 				if ( TAAS_Match_Status::Withdrawn === $application->match_status ) {
 					return $this->conflict( 'taas_application_withdrawn', __( 'Withdrawn applications cannot be changed.', 'taas-core' ) );
+				}
+
+				// A released term must stay final, or a Pending application would block its notifications again.
+				if ( TAAS_Match_Status::Pending === $status && $this->applications->in_released_term( $application_id ) ) {
+					return $this->conflict( 'taas_matches_released', __( 'Matches for this term have been released, so an application can no longer be set back to Pending.', 'taas-core' ) );
 				}
 
 				$changed = $this->applications->set_match( $application_id, $status, $hours );

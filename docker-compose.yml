@@ -56,6 +56,18 @@ services:
         echo "$$sum" > "$$marker"
         echo "UF assets unpacked"
 
+  # Catches every email WordPress sends locally, so nothing reaches a real inbox.
+  # Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.22.3
+    container_name: taas-mailpit
+    restart: unless-stopped
+    ports:
+      - target: 8025
+        published: "${MAILPIT_PORT:-8025}"
+        host_ip: "${DB_BIND_IP:-127.0.0.1}"
+        protocol: tcp
+
   wordpress:
     image: wordpress:7.1-php8.2-apache
     container_name: taas-wp
@@ -65,6 +77,8 @@ services:
         condition: service_healthy
       ufl-assets:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
     ports:
       - "${WP_PORT:-8080}:80"
     environment:
@@ -81,6 +95,11 @@ services:
         define( 'TAAS_LOCAL_DEV', true );
         define( 'TAAS_LOCAL_DEV_USER', '${TAAS_LOCAL_DEV_USER:-student}' );
         define( 'TAAS_COMPOSER_AUTOLOAD', '/var/www/taas/vendor/autoload.php' );
+        if ( ! defined( 'TAAS_MAIL_MODE' ) ) { define( 'TAAS_MAIL_MODE', '${TAAS_MAIL_MODE:-live}' ); }
+        define( 'TAAS_MAIL_FROM', 'taas-noreply@example.test' );
+        define( 'TAAS_MAIL_REPLY_TO', 'ta-coordinator@example.test' );
+        define( 'TAAS_SMTP_HOST', 'mailpit' );
+        define( 'TAAS_SMTP_PORT', 1025 );
       WORDPRESS_DEBUG: 1
     volumes:
       - wp_data:/var/www/html

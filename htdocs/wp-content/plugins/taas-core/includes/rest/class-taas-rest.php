@@ -43,6 +43,7 @@ final class TAAS_REST {
 			new TAAS_REST_Student_Application_Controller(),
 			new TAAS_REST_HR_Applicants_Controller(),
 			new TAAS_REST_Export_Controller(),
+			new TAAS_REST_Notification_Controller(),
 		);
 
 		/**

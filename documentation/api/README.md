@@ -7,7 +7,7 @@ This page covers the rules shared by every route. The routes themselves are spli
 | Document | Covers |
 | --- | --- |
 | [common.md](common.md) | Routes for any signed-in user: current user, application cycle, course listings, status |
-| [admin.md](admin.md) | Routes for the admin: application cycle, courses, professors, students, applications, matching, exports |
+| [admin.md](admin.md) | Routes for the admin: application cycle, courses, professors, students, applications, matching and release, notifications, exports |
 | [professor.md](professor.md) | Routes for a signed-in professor: their courses, applicants and rankings |
 | [student.md](student.md) | Routes for a signed-in student: applying, and checking or editing their applications |
 | [hr.md](hr.md) | Routes for HR: current-cycle applicant summaries |
@@ -53,6 +53,14 @@ Paths are relative to the base path, `/wp-json/taas/v1`.
 | GET | `/matching/progress` | Admin | [admin.md](admin.md#get-matching-progress) |
 | POST | `/matching/run` | Admin | [admin.md](admin.md#post-run-the-matching-algorithm) |
 | POST | `/matching/finalize` | Admin | [admin.md](admin.md#post-finalize-matches) |
+| GET | `/matching/release` | Admin | [admin.md](admin.md#get-release-state) |
+| PATCH | `/matching/release` | Admin | [admin.md](admin.md#patch-change-the-release-mode) |
+| POST | `/matching/release` | Admin | [admin.md](admin.md#post-release-matches) |
+| GET | `/notifications` | Admin | [admin.md](admin.md#get-notifications) |
+| GET | `/notifications/courses` | Admin | [admin.md](admin.md#get-professor-emails-by-course) |
+| GET | `/notifications/students` | Admin | [admin.md](admin.md#get-student-emails) |
+| POST | `/notifications/send` | Admin | [admin.md](admin.md#post-send-emails) |
+| POST | `/notifications/process` | Admin | [admin.md](admin.md#post-send-the-next-batch) |
 | GET | `/exports/{type}` | Admin | [admin.md](admin.md#get-export-a-csv) |
 | GET | `/professor/courses` | Professor | [professor.md](professor.md#get-a-professors-courses) |
 | GET | `/professor/courses/{course_id}/applications` | Professor | [professor.md](professor.md#get-applicants-for-a-course) |

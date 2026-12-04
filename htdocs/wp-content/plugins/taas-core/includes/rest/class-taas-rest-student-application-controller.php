@@ -231,6 +231,8 @@ final class TAAS_REST_Student_Application_Controller extends TAAS_REST_Controlle
 				$snapshot = $application['snapshot'];
 				$choices = $application['choices'];
 				$courses = ( new TAAS_Course_Repository() )->application_choices( $semester, $year );
+				// The current cycle's results stay hidden until the admin releases them to students.
+				$hide_results = TAAS_Match_Release::hides_student_results( $semester, $year, ( new TAAS_Application_Cycle_Repository() )->current() );
 				return $this->student_response(
 					array(
 						'submission_id'      => $snapshot->submission_id,
@@ -247,7 +249,7 @@ final class TAAS_REST_Student_Application_Controller extends TAAS_REST_Controlle
 						'can_edit'           => TAAS_Student_Application_Service::can_edit( $semester, $year, $choices ),
 						'revision'           => TAAS_Student_Application_Service::revision( $snapshot, $choices ),
 						'courses'            => $courses,
-						'course_preferences' => $this->format_preferences( $choices, $courses ),
+						'course_preferences' => $this->format_preferences( $choices, $courses, $hide_results ),
 					)
 				);
 			}
@@ -381,10 +383,11 @@ final class TAAS_REST_Student_Application_Controller extends TAAS_REST_Controlle
 	/**
 	 * Format course rows for the browser without exposing other database fields.
 	 *
-	 * @param array $choices Saved application rows.
-	 * @param array $courses Available course rows.
+	 * @param array $choices      Saved application rows.
+	 * @param array $courses      Available course rows.
+	 * @param bool  $hide_results Show Matched and Rejected as Pending, until the term's results are released to students.
 	 */
-	private function format_preferences( array $choices, array $courses ): array {
+	private function format_preferences( array $choices, array $courses, bool $hide_results = false ): array {
 		$by_id = array_column( $courses, null, 'course_id' );
 		return array_map(
 			static fn( array $row ) => array(
@@ -393,8 +396,8 @@ final class TAAS_REST_Student_Application_Controller extends TAAS_REST_Controlle
 				'course_code'          => $by_id[ $row['applied_course_id'] ]['course_code'] ?? '',
 				'course_name'          => $by_id[ $row['applied_course_id'] ]['course_name'] ?? '',
 				'rank'                 => null === $row['student_preference_rank'] ? null : (int) $row['student_preference_rank'],
-				'match_status'         => (int) $row['match_status'],
-				'status_label'         => TAAS_Match_Status::from( (int) $row['match_status'] )->label(),
+				'match_status'         => TAAS_Match_Release::student_visible_status( (int) $row['match_status'], $hide_results ),
+				'status_label'         => TAAS_Match_Status::from( TAAS_Match_Release::student_visible_status( (int) $row['match_status'], $hide_results ) )->label(),
 				'has_completed_course' => (bool) $row['has_taken_course'],
 				'course_completion'    => (int) $row['has_taken_course'],
 				'has_ta_for_course'    => (bool) $row['has_ta_for_course'],

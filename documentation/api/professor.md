@@ -196,7 +196,7 @@ WordPress's own validation usually catches the last three first, and returns `re
 
 The students the admin matched to this course. Each one has everything GET: one applicant's details returns, plus their assigned hours, so the page doesn't need that route.
 
-**Access:** open in every stage once the admin releases the current cycle's matches, and closed before that, even during `professor_ranking`. Only courses in the current cycle's term have released matches.
+**Access:** open in every stage once the admin releases the current cycle's matches to professors ([POST: release matches](admin.md#post-release-matches)), and closed before that, even during `professor_ranking`. Only courses in the current cycle's term have released matches.
 
 **Paginated:** no, ordered by student name. Only matched applications are listed.
 
@@ -328,6 +328,7 @@ Changes to these routes, newest first.
 
 | Date | Route | Change |
 | --- | --- | --- |
+| 2026-12-02 | `GET /professor/courses`, `GET /professor/courses/{course_id}/matches` | Matches can now be released, with `POST /matching/release`. Before, they never were |
 | 2026-11-23 | `GET /professor/courses/{course_id}/applications` | Added `student_preference_rank` to each applicant |
 | 2026-11-23 | `GET /professor/applications/{application_id}` | Added `student_preference_rank` |
 | 2026-11-17 | `GET /professor/courses/{course_id}/applications` | Added `fws_eligibility` to each applicant |

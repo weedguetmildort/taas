@@ -107,11 +107,11 @@ class ApplicationCycleTest extends TestCase {
 
 		$this->assertSame(
 			array(
-				'term'        => 'Summer A',
-				'year'        => 2027,
-				'stage'       => 'hr_review',
-				'stages'      => array( 'hr_review' ),
-				'stage_dates' => array(
+				'term'                 => 'Summer A',
+				'year'                 => 2027,
+				'stage'                => 'hr_review',
+				'stages'               => array( 'hr_review' ),
+				'stage_dates'          => array(
 					'student_application' => null,
 					'hr_review'           => array(
 						'start_at' => '2026-11-16T05:00:00Z',
@@ -123,9 +123,94 @@ class ApplicationCycleTest extends TestCase {
 						'end_at'   => '2026-12-21T04:59:59Z',
 					),
 				),
+				'professor_release_at' => null,
+				'student_release_at'   => null,
 			),
 			TAAS_Application_Cycle::from_row( $row )->to_response( new DateTimeImmutable( '2026-11-20 00:00:00', new DateTimeZone( 'UTC' ) ) )
 		);
+	}
+
+	public function test_release_dates_round_trip_through_the_row_and_the_api(): void {
+		$cycle = TAAS_Application_Cycle::from_row(
+			self::row(
+				array(
+					'professor_release_at' => '2020-06-01 15:00:00',
+					'student_release_at'   => null,
+				)
+			)
+		);
+
+		$this->assertTrue( $cycle->professors_released() );
+		$this->assertFalse( $cycle->students_released() );
+		$this->assertSame( '2020-06-01 15:00:00', $cycle->to_row()['professor_release_at'] );
+		$this->assertNull( $cycle->to_row()['student_release_at'] );
+		$this->assertSame( '2020-06-01T15:00:00Z', $cycle->to_response()['professor_release_at'] );
+		$this->assertNull( $cycle->to_response()['student_release_at'] );
+	}
+
+	public function test_a_release_keeps_the_first_date_of_a_group_already_released(): void {
+		$first = new DateTimeImmutable( '2020-06-01 15:00:00', new DateTimeZone( 'UTC' ) );
+		$later = new DateTimeImmutable( '2026-12-12 09:00:00', new DateTimeZone( 'UTC' ) );
+		$cycle = ( new TAAS_Application_Cycle( TAAS_Semester::Spring, 2027 ) )->with_release( true, false, $first );
+
+		$this->assertEquals( $first, $cycle->professor_release_at );
+		$this->assertNull( $cycle->student_release_at );
+
+		$cycle = $cycle->with_release( true, true, $later );
+
+		$this->assertEquals( $first, $cycle->professor_release_at );
+		$this->assertEquals( $later, $cycle->student_release_at );
+	}
+
+	public function test_a_release_date_still_to_come_is_not_released_yet(): void {
+		$cycle = TAAS_Application_Cycle::from_row( self::row( array( 'student_release_at' => '2020-06-01 15:00:00' ) ) );
+
+		$this->assertFalse( $cycle->students_released( new DateTimeImmutable( '2020-06-01 14:59:59', new DateTimeZone( 'UTC' ) ) ) );
+		$this->assertTrue( $cycle->students_released( new DateTimeImmutable( '2020-06-01 15:00:00', new DateTimeZone( 'UTC' ) ) ) );
+	}
+
+	public function test_a_new_schedule_keeps_releases_only_for_the_same_term(): void {
+		$cycle = TAAS_Application_Cycle::from_row(
+			self::row(
+				array(
+					'professor_release_at' => '2020-06-01 15:00:00',
+					'student_release_at'   => '2020-06-02 15:00:00',
+				)
+			)
+		);
+
+		$same = $cycle->with_schedule( TAAS_Semester::Spring, 2027, array() );
+		$next = $cycle->with_schedule( TAAS_Semester::Summer_A, 2027, array() );
+
+		$this->assertTrue( $same->professors_released() );
+		$this->assertTrue( $same->students_released() );
+		$this->assertFalse( $next->professors_released() );
+		$this->assertFalse( $next->students_released() );
+	}
+
+	public function test_patch_keeps_the_release_dates(): void {
+		$this->db->row = self::row( array( 'professor_release_at' => '2020-06-01 15:00:00' ) );
+
+		$this->patch( array( 'stage_dates' => array( 'hr_review' => self::future_dates() ) ) );
+
+		$this->assertSame( '2020-06-01 15:00:00', $this->db->write['data']['professor_release_at'] );
+	}
+
+	public function test_put_for_a_new_term_clears_the_release_dates(): void {
+		$this->db->row = self::row( array( 'professor_release_at' => '2020-06-01 15:00:00' ) );
+
+		$this->put(
+			array(
+				'term' => 'Fall',
+				'year' => 2027,
+			)
+		);
+
+		$this->assertNull( $this->db->write['data']['professor_release_at'] );
+
+		$this->put();
+
+		$this->assertSame( '2020-06-01 15:00:00', $this->db->write['data']['professor_release_at'] );
 	}
 
 	public function test_to_row_stores_utc_datetimes_and_nulls(): void {

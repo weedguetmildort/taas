@@ -2,14 +2,14 @@
 /**
  * Plugin Name: TAAS Core
  * Description: Provides shared foundation used by TAAS Onboarding and Matching
- * Version: 0.7.8.8.2.11
+ * Version: 0.7.8.8.2.12
  *
  * @package TAAS_Core
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TAAS_CORE_VERSION', '0.7.8.8.2.11' );
+define( 'TAAS_CORE_VERSION', '0.7.8.8.2.12' );
 define( 'TAAS_CORE_FILE', __FILE__ );
 define( 'TAAS_CORE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'TAAS_CORE_URL', plugin_dir_url( __FILE__ ) );
@@ -40,6 +40,8 @@ require_once TAAS_CORE_PATH . 'includes/types/enums/class-taas-course-taken-stat
 require_once TAAS_CORE_PATH . 'includes/types/enums/class-taas-match-status.php';
 require_once TAAS_CORE_PATH . 'includes/types/enums/class-taas-semester.php';
 require_once TAAS_CORE_PATH . 'includes/types/enums/class-taas-cycle-stage.php';
+require_once TAAS_CORE_PATH . 'includes/types/enums/class-taas-notification-kind.php';
+require_once TAAS_CORE_PATH . 'includes/types/enums/class-taas-notification-status.php';
 require_once TAAS_CORE_PATH . 'includes/types/helpers/class-taas-cast.php';
 require_once TAAS_CORE_PATH . 'includes/types/helpers/class-taas-guard.php';
 require_once TAAS_CORE_PATH . 'includes/types/helpers/class-taas-ranking.php';
@@ -53,6 +55,7 @@ require_once TAAS_CORE_PATH . 'includes/types/class-taas-application.php';
 require_once TAAS_CORE_PATH . 'includes/types/class-taas-application-cycle.php';
 require_once TAAS_CORE_PATH . 'includes/types/class-taas-match-recommendation.php';
 require_once TAAS_CORE_PATH . 'includes/types/class-taas-hr-review.php';
+require_once TAAS_CORE_PATH . 'includes/types/class-taas-notification.php';
 
 /*
  * Repositories layer for direct DB access.
@@ -69,9 +72,19 @@ require_once TAAS_CORE_PATH . 'includes/repositories/class-taas-course-repositor
 require_once TAAS_CORE_PATH . 'includes/repositories/class-taas-application-repository.php';
 require_once TAAS_CORE_PATH . 'includes/repositories/class-taas-application-cycle-repository.php';
 require_once TAAS_CORE_PATH . 'includes/repositories/class-taas-match-recommendation-repository.php';
+require_once TAAS_CORE_PATH . 'includes/repositories/class-taas-notification-repository.php';
 require_once TAAS_CORE_PATH . 'includes/class-taas-application-period.php';
 require_once TAAS_CORE_PATH . 'includes/class-taas-student-application-input.php';
 require_once TAAS_CORE_PATH . 'includes/class-taas-student-application-service.php';
+
+/*
+ * Releasing matches, and the emails that tell students and professors about them.
+ */
+require_once TAAS_CORE_PATH . 'includes/class-taas-match-release.php';
+require_once TAAS_CORE_PATH . 'includes/class-taas-mail-config.php';
+require_once TAAS_CORE_PATH . 'includes/class-taas-notification-messages.php';
+require_once TAAS_CORE_PATH . 'includes/class-taas-notification-queue.php';
+require_once TAAS_CORE_PATH . 'includes/class-taas-notification-sender.php';
 
 /*
  * RESTful API controllers.
@@ -93,6 +106,7 @@ require_once TAAS_CORE_PATH . 'includes/rest/class-taas-rest-professor-page-cont
 require_once TAAS_CORE_PATH . 'includes/rest/class-taas-rest-student-application-controller.php';
 require_once TAAS_CORE_PATH . 'includes/rest/class-taas-rest-hr-applicants-controller.php';
 require_once TAAS_CORE_PATH . 'includes/rest/class-taas-rest-export-controller.php';
+require_once TAAS_CORE_PATH . 'includes/rest/class-taas-rest-notification-controller.php';
 require_once TAAS_CORE_PATH . 'includes/rest/class-taas-rest.php';
 
 /*
@@ -114,6 +128,7 @@ TAAS_Auth::init();
 TAAS_REST::init();
 TAAS_Stage_Gate::init();
 TAAS_Shibboleth::init();
+TAAS_Notification_Sender::init();
 
 /**
  * Apply the database schema and any pending migrations
@@ -234,6 +249,7 @@ add_action( 'admin_init', 'taas_core_upgrade' );
  * @return void
  */
 function taas_core_deactivate(): void {
+	wp_clear_scheduled_hook( TAAS_Notification_Sender::CRON_HOOK );
 	TAAS_Logger::info( 'TAAS Core deactivated.' );
 }
 register_deactivation_hook( __FILE__, 'taas_core_deactivate' );

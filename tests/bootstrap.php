@@ -117,4 +117,60 @@ if ( ! function_exists( 'wp_delete_file' ) ) {
 	}
 }
 
+if ( ! function_exists( 'esc_url' ) ) {
+	/**
+	 * Stand-in for the WordPress URL escaper.
+	 *
+	 * @param string $url URL to escape.
+	 * @return string
+	 */
+	function esc_url( $url ) {
+		return htmlspecialchars( (string) $url, ENT_QUOTES );
+	}
+}
+
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	/**
+	 * Stand-in for the WordPress JSON encoder.
+	 *
+	 * @param mixed $data Value to encode.
+	 * @return string|false
+	 */
+	function wp_json_encode( $data ) {
+		return json_encode( $data ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- stands in for wp_json_encode itself.
+	}
+}
+
+/**
+ * Options the get_option() and update_option() stand-ins read and write, reset by tests as needed
+ */
+$GLOBALS['taas_test_options'] = array();
+
+if ( ! function_exists( 'get_option' ) ) {
+	/**
+	 * Stand-in for the WordPress option reader, backed by $GLOBALS['taas_test_options'].
+	 *
+	 * @param string $option        Option name.
+	 * @param mixed  $default_value Value when the option is unset.
+	 * @return mixed
+	 */
+	function get_option( $option, $default_value = false ) {
+		return $GLOBALS['taas_test_options'][ $option ] ?? $default_value;
+	}
+}
+
+if ( ! function_exists( 'update_option' ) ) {
+	/**
+	 * Stand-in for the WordPress option writer, backed by $GLOBALS['taas_test_options'].
+	 *
+	 * @param string $option Option name.
+	 * @param mixed  $value  New value.
+	 * @return bool
+	 */
+	function update_option( $option, $value ) {
+		$GLOBALS['taas_test_options'][ $option ] = $value;
+		return true;
+	}
+}
+
 require dirname( __DIR__ ) . '/vendor/autoload.php';

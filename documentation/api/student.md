@@ -401,7 +401,7 @@ The student's saved application for one term, with each course's status. Use it 
 | `courses` | array | Every course in this term, in the same shape and order as GET: application form |
 | `course_preferences` | array | Saved course applications for the term, ordered by `rank` then `application_id` |
 | `course_preferences[].rank` | integer, *nullable* | The student's preference. Null means unranked |
-| `course_preferences[].match_status` | integer | `1` Pending, `2` Matched, `3` Rejected. `status_label` has the label |
+| `course_preferences[].match_status` | integer | `1` Pending, `2` Matched, `3` Rejected. `status_label` has the label. For the current cycle's term, Matched and Rejected read as `1` Pending until the admin [releases results to students](admin.md#post-release-matches) |
 
 `can_edit` is `true` only when all of these hold:
 
@@ -481,3 +481,4 @@ Changes to these routes, newest first.
 
 | Date | Route | Change |
 | --- | --- | --- |
+| 2026-12-02 | `GET /student/application/{semester}/{year}` | For the current cycle's term, Matched and Rejected read as Pending until results are released to students |

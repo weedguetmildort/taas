@@ -21,9 +21,13 @@ defined( 'ABSPATH' ) || exit;
  *   GET  /matching/progress                            a term's totals
  *   POST /matching/run                                 run the matching algorithm for a term
  *   POST /matching/finalize                            reject everything still Pending
+ *   GET  /matching/release                             the current cycle's release state
+ *   PATCH /matching/release                            change the release mode
+ *   POST /matching/release                             release matches to professors and/or students, and queue their emails
  *
  * The admin makes each match with PATCH /applications/{application_id}. The
  * recommendation routes read what the last POST /matching/run saved to match_recommendations.
+ * TAAS_Match_Release holds the release rules.
  */
 final class TAAS_REST_Matching_Controller extends TAAS_REST_Controller {
 
@@ -117,6 +121,188 @@ final class TAAS_REST_Matching_Controller extends TAAS_REST_Controller {
 					'args'                => $this->term_args(),
 				),
 			)
+		);
+
+		register_rest_route(
+			$this->namespace,
+			'/' . $this->rest_base . '/release',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_release' ),
+					'permission_callback' => $this->read_permission(),
+				),
+				array(
+					'methods'             => 'PATCH',
+					'callback'            => array( $this, 'update_release_mode' ),
+					'permission_callback' => TAAS_Auth::require_role( TAAS_Auth::ROLE_ADMIN ),
+					'args'                => array(
+						'mode' => array(
+							'description' => __( 'together or professors_first.', 'taas-core' ),
+							'type'        => 'string',
+							'required'    => true,
+							'enum'        => TAAS_Match_Release::modes(),
+						),
+					),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'release' ),
+					'permission_callback' => TAAS_Auth::require_role( TAAS_Auth::ROLE_ADMIN ),
+					'args'                => array(
+						'audience' => array(
+							'description' => __( 'all, professors or students. Defaults to the next group the release mode expects.', 'taas-core' ),
+							'type'        => 'string',
+							'enum'        => TAAS_Match_Release::audiences(),
+						),
+						'notify'   => array(
+							'description' => __( 'Also queue the emails for everyone released. Ignored while mail is off.', 'taas-core' ),
+							'type'        => 'boolean',
+							'default'     => true,
+						),
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * GET /matching/release: the current cycle's release state.
+	 *
+	 * @param WP_REST_Request $request Current request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_release( $request ) {
+		return $this->respond(
+			function () {
+				$cycle = ( new TAAS_Application_Cycle_Repository() )->current();
+
+				return null === $cycle ? $this->no_current_cycle() : $this->release_state( $cycle );
+			}
+		);
+	}
+
+	/**
+	 * PATCH /matching/release: change the release mode.
+	 *
+	 * Allowed at any time. It only changes which audiences POST /matching/release accepts.
+	 *
+	 * @param WP_REST_Request $request Current request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function update_release_mode( $request ) {
+		return $this->respond(
+			function () use ( $request ) {
+				$mode = (string) $request['mode'];
+
+				if ( ! in_array( $mode, TAAS_Match_Release::modes(), true ) ) {
+					return $this->invalid_param( 'mode', __( 'mode must be together or professors_first.', 'taas-core' ) );
+				}
+
+				TAAS_Match_Release::set_mode( $mode );
+
+				$cycle = ( new TAAS_Application_Cycle_Repository() )->current();
+
+				return null === $cycle ? array( 'mode' => $mode ) : $this->release_state( $cycle );
+			}
+		);
+	}
+
+	/**
+	 * POST /matching/release: release the current cycle's matches, and queue the emails.
+	 *
+	 * Only the current cycle's term can be released, once admin_matching has
+	 * started and nothing is Pending. Releasing a group again changes nothing,
+	 * and with notify it queues only the emails not already sent.
+	 *
+	 * @param WP_REST_Request $request Current request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function release( $request ) {
+		return $this->respond(
+			function () use ( $request ) {
+				$mode     = TAAS_Match_Release::mode();
+				$audience = $request->has_param( 'audience' ) ? (string) $request['audience'] : null;
+
+				if ( null !== $audience && ! in_array( $audience, TAAS_Match_Release::audiences(), true ) ) {
+					return $this->invalid_param( 'audience', __( 'audience must be all, professors or students.', 'taas-core' ) );
+				}
+
+				// Lock the cycle from the checks to the save, so two releases or a cycle change cannot interleave.
+				$cycle = TAAS_Transaction::run(
+					function () use ( $mode, $audience ) {
+						$current = ( new TAAS_Application_Cycle_Repository() )->current( true );
+
+						if ( null === $current ) {
+							return $this->no_current_cycle();
+						}
+
+						$audience = $audience ?? TAAS_Match_Release::default_audience( $mode, $current );
+						$pending  = $this->applications->progress_for_term( $current->cycle_semester, $current->cycle_year )['applications_pending'];
+						$error    = TAAS_Match_Release::release_error( $current, $audience, $mode, $pending );
+
+						if ( null !== $error ) {
+							return $error;
+						}
+
+						$groups   = TAAS_Match_Release::groups( $audience );
+						$released = $current->with_release( $groups['professors'], $groups['students'], new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+
+						( new TAAS_Application_Cycle_Repository() )->save( $released );
+
+						return $released;
+					}
+				);
+
+				if ( is_wp_error( $cycle ) ) {
+					return $cycle;
+				}
+
+				$notifications = null;
+
+				if ( false !== $request['notify'] && TAAS_Mail_Config::enabled() ) {
+					$notifications = ( new TAAS_Notification_Queue() )->queue(
+						$cycle->cycle_semester,
+						$cycle->cycle_year,
+						$cycle->professors_released(),
+						$cycle->students_released(),
+						null,
+						null,
+						false,
+						TAAS_REST_Notification_Controller::user_id()
+					);
+
+					TAAS_Notification_Sender::schedule();
+				}
+
+				return $this->release_state( $cycle ) + array(
+					'mail_mode'     => TAAS_Mail_Config::mode(),
+					'notifications' => $notifications,
+				);
+			}
+		);
+	}
+
+	/**
+	 * The release state of a cycle, in the shape the release routes send.
+	 *
+	 * @param TAAS_Application_Cycle $cycle Current cycle.
+	 * @return array<string, mixed>
+	 * @throws RuntimeException If the query fails.
+	 */
+	private function release_state( TAAS_Application_Cycle $cycle ): array {
+		$mode     = TAAS_Match_Release::mode();
+		$response = $cycle->to_response();
+		$all_done = $cycle->professors_released() && $cycle->students_released();
+
+		return array(
+			'term'                 => $response['term'],
+			'year'                 => $response['year'],
+			'mode'                 => $mode,
+			'professor_release_at' => $response['professor_release_at'],
+			'student_release_at'   => $response['student_release_at'],
+			'applications_pending' => $this->applications->progress_for_term( $cycle->cycle_semester, $cycle->cycle_year )['applications_pending'],
+			'next_audience'        => $all_done ? null : TAAS_Match_Release::default_audience( $mode, $cycle ),
 		);
 	}
 

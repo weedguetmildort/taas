@@ -10,5 +10,7 @@ CREATE TABLE `{prefix}application_cycle` (
   `professor_ranking_end_at` datetime DEFAULT NULL,
   `admin_matching_start_at` datetime DEFAULT NULL,
   `admin_matching_end_at` datetime DEFAULT NULL,
+  `professor_release_at` datetime DEFAULT NULL,
+  `student_release_at` datetime DEFAULT NULL,
   PRIMARY KEY (`cycle_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci
