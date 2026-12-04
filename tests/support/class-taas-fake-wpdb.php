@@ -46,6 +46,20 @@ class TAAS_Fake_Wpdb {
 	public $rows = array();
 
 	/**
+	 * Optional result sets returned by successive get_results() calls
+	 *
+	 * @var array[]
+	 */
+	public $result_sets = array();
+
+	/**
+	 * Every query passed to get_results(), in order
+	 *
+	 * @var string[]
+	 */
+	public $result_queries = array();
+
+	/**
 	 * Value insert() returns
 	 *
 	 * @var int|false
@@ -120,8 +134,9 @@ class TAAS_Fake_Wpdb {
 	 * @return array
 	 */
 	public function get_results( $query ) {
-		$this->sql = $query;
-		return $this->rows;
+		$this->sql              = $query;
+		$this->result_queries[] = $query;
+		return empty( $this->result_sets ) ? $this->rows : array_shift( $this->result_sets );
 	}
 
 	/**
