@@ -401,11 +401,12 @@ class ExportTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( array_merge( self::STUDENT_HEADERS, array( 'Preference 1', 'Preference 2', 'Preference 3', 'Preference 4', 'Preference 5' ) ), $rows[0] );
+		$this->assertSame( array_merge( self::STUDENT_HEADERS, array( 'FWS Eligibility', 'FWS Award Letter', 'Advisor Name', 'Advisor Email', 'Preference 1', 'Preference 2', 'Preference 3', 'Preference 4', 'Preference 5' ) ), $rows[0] );
 		$this->assertSame( 'Rejected', $rows[1][8] );
+		$this->assertSame( array( 'Not Applicable', '', 'Ada Lovelace', 'ada@ufl.edu' ), array_slice( $rows[1], 10, 4 ) );
 		$this->assertSame(
 			array( 'CAP3027 - Intro Computational Media - Rani, Neha', 'CEN3031 - Intro to Software Engineering - Rani, Neha', '', '', '' ),
-			array_slice( $rows[1], 10 )
+			array_slice( $rows[1], 14 )
 		);
 	}
 
