@@ -144,8 +144,8 @@
                 });
                 updateMatchStatus(row.querySelector(".match-status"), data.match_status);
                 row.querySelector(".admin-match-actions").remove();
-                feedback.textContent = "Decision saved.";
-                reloadProgress();
+                await Promise.all([reloadResults(), reloadProgress()]);
+                status.textContent = "Decision saved.";
             } catch (error) {
                 feedback.textContent = error.message;
             } finally {
@@ -241,10 +241,17 @@
     }
 
     async function matchingRequest(url, nonce, options = {}) {
-        const response = await fetch(url, { ...options, headers: { ...options.headers, "X-WP-Nonce": nonce } });
+        const response = await fetch(url, {
+            credentials: "same-origin",
+            cache: "no-store",
+            ...options,
+            headers: { ...options.headers, "X-WP-Nonce": nonce },
+        });
         const data = await response.json().catch(() => null);
         if (!response.ok || data === null) {
-            throw new Error(data?.message || "The matching request failed. Try again.");
+            const details = Object.values(data?.data?.params ?? {})
+                .filter(message => typeof message === "string").join(" ");
+            throw new Error(details || data?.message || "The matching request failed. Try again.");
         }
         return { data, pages: Number(response.headers.get("X-WP-TotalPages") ?? 1) };
     }
@@ -269,6 +276,9 @@
                 throw new Error("Could not load matching results.");
             }
             pages = result.pages;
+            if (!Number.isSafeInteger(pages) || pages < 0) {
+                throw new Error("The matching pagination response was invalid.");
+            }
             items.push(...result.data);
         }
         return items;
@@ -300,7 +310,9 @@
         const approvedByCourse = new Map(approvedCourses.map(course => [course.course_id, course.matches]));
         rows.replaceChildren();
         for (const course of courses) {
-            const applications = new Map(course.recommendations.map(match => [match.application_id, match]));
+            const applications = new Map(course.recommendations
+                .filter(match => match.match_status !== "Withdrawn")
+                .map(match => [match.application_id, match]));
             for (const match of approvedByCourse.get(course.course_id) ?? []) {
                 applications.set(match.application_id, { ...match, match_status: "Matched" });
             }

@@ -206,9 +206,12 @@
                 const response = await fetch(url, options);
                 const data = await response.json();
                 if (!response.ok || !Array.isArray(data)) {
-                    throw new Error('Invalid list response.');
+                    throw new Error(data?.message || 'Invalid list response.');
                 }
                 totalPages = Number(response.headers.get('X-WP-TotalPages') ?? 1);
+                if (!Number.isSafeInteger(totalPages) || totalPages < 0) {
+                    throw new Error('The list pagination response was invalid.');
+                }
                 records.push(...data);
             }
             return records;
@@ -229,7 +232,9 @@
             const response = await fetch(url, options);
             if (!response.ok) {
                 const error = await response.json().catch(() => null);
-                throw new Error(error?.message || 'The course could not be saved.');
+                const details = Object.values(error?.data?.params ?? {})
+                    .filter(message => typeof message === 'string').join(' ');
+                throw new Error(details || error?.message || 'The course request failed.');
             }
         }
 
@@ -404,7 +409,7 @@
             } catch (error) {
                 if (!signal.aborted) {
                     console.error('Unable to load course listings.', error);
-                    status.textContent = 'Course listings could not be loaded. Reload the page to try again.';
+                    status.textContent = `Course listings could not be loaded. ${error.message}`;
                 }
             }
         }

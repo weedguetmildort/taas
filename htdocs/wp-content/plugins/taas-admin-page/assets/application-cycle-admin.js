@@ -107,7 +107,9 @@
     function showCycle(nextCycle) {
         cycle = nextCycle;
         currentTerm.textContent = cycle ? `${cycle.term} ${cycle.year}` : "No cycle set";
-        activeStage.textContent = stages.find(stage => stage.key === cycle?.stage)?.label ?? "No active stage";
+        const activeStages = cycle?.stages ?? (cycle?.stage ? [cycle.stage] : []);
+        activeStage.textContent = stages.filter(stage => activeStages.includes(stage.key))
+            .map(stage => stage.label).join(", ") || "No active stage";
         for (const field of fields) field.value = "";
         for (const { key, start, end } of stages) {
             const dates = cycle?.stage_dates[key];
@@ -170,7 +172,7 @@
 
         const stageDates = {};
         const scheduled = [];
-        for (const { key, start, end } of stages) {
+        for (const { key, label, start, end } of stages) {
             const saved = mode === "edit" ? cycle.stage_dates[key] : null;
             const startAt = readDate(start, saved?.start_at);
             if (startAt === undefined) return;
@@ -185,24 +187,19 @@
                 invalidField(end, "Choose an end date on or after the start date.");
                 return;
             }
-            scheduled.push({ start, startsAt, endsAt });
+            if (startsAt < endsAt) scheduled.push({ label, startsAt, endsAt });
         }
 
-        scheduled.sort((a, b) => a.startsAt - b.startsAt);
-        for (let index = 1; index < scheduled.length; index++) {
-            const { start, startsAt } = scheduled[index];
-            if (startsAt <= scheduled[index - 1].endsAt) {
-                invalidField(start, "This stage overlaps another stage. Choose a different start time.");
-                return;
-            }
-        }
+        const overlaps = scheduled.flatMap((period, index) => scheduled.slice(index + 1)
+            .filter(other => period.startsAt < other.endsAt && other.startsAt < period.endsAt)
+            .map(other => `${period.label} period is overlapping with ${other.label} period.`));
 
         checkedDates = stageDates;
         save.hidden = false;
         const term = mode === "new"
             ? `${form.elements.term.value} ${form.elements.year.value}`
             : currentTerm.textContent;
-        status.textContent = `Stage dates check passed for ${term}.`;
+        status.textContent = overlaps.length ? overlaps.join(" ") : `Stage dates check passed for ${term}.`;
     });
 
     save.addEventListener("click", async () => {
