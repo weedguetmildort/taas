@@ -411,6 +411,7 @@ class AdminRoutesTest extends TestCase {
 				'student_name'      => 'Jane Doe',
 				'recommended_hours' => '20',
 				'reason'            => 'professor_preference_1',
+				'match_status'      => '1',
 			),
 			array(
 				'application_id'    => '9',
@@ -419,6 +420,17 @@ class AdminRoutesTest extends TestCase {
 				'student_name'      => 'Sam Lee',
 				'recommended_hours' => '10',
 				'reason'            => 'applied',
+				'match_status'      => '2',
+			),
+		);
+		$this->db->result_sets = array(
+			$this->db->rows,
+			array(
+				array(
+					'course_id'      => '101',
+					'professor_name' => 'Professor Smith',
+					'student_name'   => 'Jane Doe',
+				),
 			),
 		);
 
@@ -427,6 +439,8 @@ class AdminRoutesTest extends TestCase {
 		$this->assertSame( 101, $data['course_id'] );
 		$this->assertSame( 50, $data['weekly_hours'] );
 		$this->assertSame( 20, $data['unfilled_hours'] );
+		$this->assertSame( 'Professor Smith', $data['professor_name'] );
+		$this->assertSame( 'Jane Doe', $data['top_ranked_student'] );
 		$this->assertSame(
 			array(
 				array(
@@ -435,6 +449,7 @@ class AdminRoutesTest extends TestCase {
 					'student_name'   => 'Jane Doe',
 					'hours'          => 20,
 					'reason'         => 'professor_preference_1',
+					'match_status'   => 'Pending',
 				),
 				array(
 					'application_id' => 9,
@@ -442,12 +457,13 @@ class AdminRoutesTest extends TestCase {
 					'student_name'   => 'Sam Lee',
 					'hours'          => 10,
 					'reason'         => 'applied',
+					'match_status'   => 'Matched',
 				),
 			),
 			$data['recommendations']
 		);
-		$this->assertStringContainsString( 'WHERE r.course_id IN (101)', $this->db->sql );
-		$this->assertStringContainsString( 'ORDER BY r.recommendation_id', $this->db->sql );
+		$this->assertStringContainsString( 'WHERE r.course_id IN (101)', $this->db->result_queries[0] );
+		$this->assertStringContainsString( 'ORDER BY r.recommendation_id', $this->db->result_queries[0] );
 	}
 
 	/**
