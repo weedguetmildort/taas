@@ -563,6 +563,108 @@ class MatchingTest extends TestCase {
 	}
 
 	/**
+	 * The phd_only flag defaults to true: undergraduate and Masters applicants are ignored, and the result
+	 * is the same as passing true
+	 */
+	public function test_phd_only_matches_only_phd_students(): void {
+		// Every PhD student applies to every course. U1 (undergrad) is the professor's top pick for course 1.
+		// M2 (masters 2) ranked course 2 and M1 (masters 1) ranked course 3
+		$courses  = array( $this->course( 1, 30 ), $this->course( 2, 20 ), $this->course( 3, 20 ) );
+		$apps     = array(
+			$this->app( 'P1', 1 ),
+			$this->app( 'P2', 1 ),
+			$this->app( 'P1', 2 ),
+			$this->app( 'P2', 2 ),
+			$this->app( 'P1', 3 ),
+			$this->app( 'P2', 3 ),
+			$this->app( 'U1', 1, student_rank: 1, prof_rank: 1 ),
+			$this->app( 'M2', 2, student_rank: 1 ),
+			$this->app( 'M1', 3, student_rank: 1 ),
+		);
+		$profiles = array(
+			$this->profile( 'P1', hours: 20 ),
+			$this->profile( 'P2', hours: 20 ),
+			$this->profile( 'U1', hours: 10, status: TAAS_Enrollment_Status::Undergraduate ),
+			$this->profile( 'M1', hours: 20, status: TAAS_Enrollment_Status::Masters ),
+			$this->profile( 'M2', hours: 10, status: TAAS_Enrollment_Status::Masters ),
+		);
+
+		$result = taas_run_matching( $courses, $apps, $profiles );
+
+		$this->assertSame( array( 'P1', 'P2' ), $this->ufids( $result['matches'][1] ) );
+		$this->assertSame( array( 'P2' ), $this->ufids( $result['matches'][2] ) );
+		$this->assertSame( array(), $result['matches'][3] );
+		$this->assertSame(
+			array(
+				1 => 0,
+				2 => 10,
+				3 => 20,
+			),
+			$result['unfilled_hours']
+		);
+		$this->assertSame( array(), $result['students_with_hours_left'] );
+
+		$this->assertSame( $result, taas_run_matching( $courses, $apps, $profiles, true ) );
+	}
+
+	/**
+	 * Without phd_only, PhD students are matched to every course first, then undergraduate and
+	 * Masters students fill what is left. U1 (undergrad) is the professor's top pick for course 1, but PhD
+	 * students fill it in round 1, so U1 is never matched
+	 */
+	public function test_without_phd_only_phd_students_go_first_then_others(): void {
+		// Every PhD student applies to every course. U1 (undergrad) is the professor's top pick for course 1.
+		// M2 (masters 2) ranked course 2 and M1 (masters 1) ranked course 3
+		$result = taas_run_matching(
+			array( $this->course( 1, 30 ), $this->course( 2, 20 ), $this->course( 3, 20 ) ),
+			array(
+				$this->app( 'P1', 1 ),
+				$this->app( 'P2', 1 ),
+				$this->app( 'P1', 2 ),
+				$this->app( 'P2', 2 ),
+				$this->app( 'P1', 3 ),
+				$this->app( 'P2', 3 ),
+				$this->app( 'U1', 1, student_rank: 1, prof_rank: 1 ),
+				$this->app( 'M2', 2, student_rank: 1 ),
+				$this->app( 'M1', 3, student_rank: 1 ),
+			),
+			array(
+				$this->profile( 'P1', hours: 20 ),
+				$this->profile( 'P2', hours: 20 ),
+				$this->profile( 'U1', hours: 10, status: TAAS_Enrollment_Status::Undergraduate ),
+				$this->profile( 'M1', hours: 20, status: TAAS_Enrollment_Status::Masters ),
+				$this->profile( 'M2', hours: 10, status: TAAS_Enrollment_Status::Masters ),
+			),
+			false
+		);
+
+		// Course 1: filled by PhD students in round 1
+		$this->assertSame( array( 'P1', 'P2' ), $this->ufids( $result['matches'][1] ) );
+		$this->assertSame( array( 'applied', 'applied' ), array_column( $result['matches'][1], 'reason' ) );
+		$this->assertSame( array( 20, 10 ), array_column( $result['matches'][1], 'hours' ) );
+
+		// Course 2: P2's last 10 hours in round 1, then M2 fills the rest in round 2
+		$this->assertSame( array( 'P2', 'M2' ), $this->ufids( $result['matches'][2] ) );
+		$this->assertSame( array( 'applied', 'student_preference_1' ), array_column( $result['matches'][2], 'reason' ) );
+		$this->assertSame( array( 10, 10 ), array_column( $result['matches'][2], 'hours' ) );
+
+		// Course 3: no PhD hours left, so M1 fills it in round 2
+		$this->assertSame( array( 'M1' ), $this->ufids( $result['matches'][3] ) );
+		$this->assertSame( 'student_preference_1', $result['matches'][3]['M1']['reason'] );
+		$this->assertSame( 20, $result['matches'][3]['M1']['hours'] );
+
+		$this->assertSame(
+			array(
+				1 => 0,
+				2 => 0,
+				3 => 0,
+			),
+			$result['unfilled_hours']
+		);
+		$this->assertSame( array( 'U1' => 10 ), $result['students_with_hours_left'] );
+	}
+
+	/**
 	 * Each run clears match_recommendations, then saves every match in priority order, in one transaction
 	 */
 	public function test_run_matching_replaces_recommendations(): void {
