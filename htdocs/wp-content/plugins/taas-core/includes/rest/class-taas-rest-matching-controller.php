@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  *   GET  /matching/students                            current matches by student
  *   GET  /matching/students/{student_ufid}             current matches for one student
  *   GET  /matching/progress                            a term's totals
- *   POST /matching/run                                 run the matching algorithm for a term
+ *   POST /matching/run                                 run the matching algorithm for a term (phd_only=false adds undergrad/Masters)
  *   POST /matching/finalize                            reject everything still Pending
  *   GET  /matching/release                             the current cycle's release state
  *   PATCH /matching/release                            change the release mode
@@ -105,7 +105,13 @@ final class TAAS_REST_Matching_Controller extends TAAS_REST_Controller {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'run' ),
 					'permission_callback' => TAAS_Auth::require_role( TAAS_Auth::ROLE_ADMIN ),
-					'args'                => $this->term_args(),
+					'args'                => $this->term_args() + array(
+						'phd_only' => array(
+							'description' => __( 'Match only PhD students. If false, PhD students are matched first, then undergraduate and Masters students fill the hours left.', 'taas-core' ),
+							'type'        => 'boolean',
+							'default'     => true,
+						),
+					),
 				),
 			)
 		);
@@ -502,8 +508,10 @@ final class TAAS_REST_Matching_Controller extends TAAS_REST_Controller {
 	/**
 	 * POST /matching/run: run the matching algorithm for a term.
 	 *
-	 * Considers every Pending or Matched application in the term. The algorithm
-	 * replaces every saved recommendation with this run's; it changes no application.
+	 * Considers every Pending or Matched application in the term. With phd_only (the
+	 * default) only PhD students are matched; without it, PhD matching runs again and
+	 * undergraduate and Masters students fill the hours left. The algorithm replaces
+	 * every saved recommendation with this run's; it changes no application.
 	 *
 	 * @param WP_REST_Request $request Current request.
 	 * @return WP_REST_Response|WP_Error
@@ -522,7 +530,8 @@ final class TAAS_REST_Matching_Controller extends TAAS_REST_Controller {
 				$result = taas_run_matching(
 					$this->courses->find_by_term( $semester, $year ),
 					$this->applications->find_for_matching( $semester, $year ),
-					( new TAAS_Student_Profile_Repository() )->find_for_matching( $semester, $year )
+					( new TAAS_Student_Profile_Repository() )->find_for_matching( $semester, $year ),
+					false !== $request['phd_only']
 				);
 
 				$students_with_hours_left = array();

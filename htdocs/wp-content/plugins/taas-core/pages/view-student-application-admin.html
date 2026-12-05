@@ -82,9 +82,12 @@
                     <input id="admin-matching-year" type="number" min="1901" max="2155" required>
                 </div>
 
-                <button class="run-matching-button" type="submit" aria-describedby="admin-matching-run-note" disabled>Run Matching</button>
+                <div class="admin-matching-run-buttons">
+                    <button class="run-matching-button" type="submit" value="phd" aria-describedby="admin-matching-run-note" disabled>Match PhD Students</button>
+                    <button class="run-matching-button" type="submit" value="all" aria-describedby="admin-matching-run-note" disabled>Match All Students</button>
+                </div>
             </fieldset>
-            <p id="admin-matching-run-note" class="admin-matching-run-note">Running matching clears saved recommendations for other terms.</p>
+            <p id="admin-matching-run-note" class="admin-matching-run-note">Match All Students re-runs PhD matching, then gives the hours left to undergraduate and Masters students. Running matching clears saved recommendations for other terms.</p>
             <p id="admin-matching-run-status" class="admin-matching-run-status" role="status"></p>
         </form>
     </div>

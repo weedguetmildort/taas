@@ -22,7 +22,7 @@
         const matchingForm = container.querySelector("#admin-matching-form");
         const matchingConfig = window.TAASMatchingPortal;
         const viewTitle = container.querySelector("#admin-matching-view-title");
-        const runButton = matchingForm.querySelector(".run-matching-button");
+        const runButtons = matchingForm.querySelectorAll(".run-matching-button");
         const runNote = matchingForm.querySelector("#admin-matching-run-note");
 
         // SWITCH BETWEEN COURSE AND STUDENT VIEWS
@@ -33,7 +33,7 @@
             courseView.hidden = !showCourse;
             studentView.hidden = showCourse;
             matchingForm.hidden = !matchingConfig;
-            runButton.hidden = !showCourse;
+            runButtons.forEach(button => { button.hidden = !showCourse; });
             runNote.hidden = !showCourse;
             if (viewTitle) {
                 viewTitle.textContent = showCourse ? "Course Recommendations" : "Student Applications";
@@ -56,7 +56,7 @@
         const controls = form.querySelector("fieldset");
         const term = form.querySelector("#admin-matching-term");
         const year = form.querySelector("#admin-matching-year");
-        const run = form.querySelector(".run-matching-button");
+        const runs = form.querySelectorAll(".run-matching-button");
         const status = form.querySelector("#admin-matching-run-status");
         let cycleLoaded = false;
         let request;
@@ -110,7 +110,9 @@
         }
 
         function updateRunButton() {
-            run.disabled = controls.disabled || run.hidden || !form.checkValidity();
+            runs.forEach(run => {
+                run.disabled = controls.disabled || run.hidden || !form.checkValidity();
+            });
         }
 
         function setSaving(saving) {
@@ -165,11 +167,14 @@
         });
         form.addEventListener("submit", async function (event) {
             event.preventDefault();
-            if (controls.disabled || run.hidden || !form.reportValidity()) return;
+            if (controls.disabled || runs[0].hidden || !form.reportValidity()) return;
 
+            // Enter in a field submits with the first button, PhD only
+            const matchAll = event.submitter?.value === "all";
             const url = selectedUrl(config.runEndpoint);
+            url.searchParams.set("phd_only", matchAll ? "false" : "true");
             setSaving(true);
-            status.textContent = "Running matching…";
+            status.textContent = matchAll ? "Running matching for all students…" : "Running matching for PhD students…";
 
             try {
                 const { data } = await matchingRequest(url, config.nonce, { method: "POST" });
