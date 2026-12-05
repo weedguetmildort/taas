@@ -6,11 +6,18 @@
  * proposals, and nothing else is written. An admin reviews and finalizes them
  * separately, which is when match_status changes and offers go out.
  *
+ * Rounds:
+ * - Round 1 matches PhD students to every course
+ * - Round 2, only when phd_only is false, matches undergraduate and Masters students
+ *   to the course hours round 1 left unfilled. PhD students are always placed first.
+ *
  * Assumptions:
  * - Every application passed in has been approved by HR
  * - Every PhD student has applied to every course, so tier 6 is the catch-all for
  *   unassigned PhD students and no separate pass over all PhD students is needed
- * - Courses are processed in the order given, so earlier courses get first pick in each pass
+ * - Undergraduate and Masters students only apply to the courses they choose, so in
+ *   round 2 tier 6 only reaches the students who applied to that course
+ * - Courses are processed in the order given, so earlier courses get first pick in each round
  * - Matches can be partial: a student's hours can be split across several courses, and a
  *   course can be filled by several students. Each match takes the smaller of the student's
  *   hours left and the course's hours left, in strict priority order
@@ -19,8 +26,6 @@
  * Notes: Arrays keyed by UFID are documented as array<string, ...>, but PHP
  * stores an all-digit key like '12345678' as an int. Read the ID from the value
  * (e.g. student_ufid) when it is needed as a string.
- *
- * SPECIAL NOTE: MASTERS/UNDERGRAD STUDENTS ARE NOT CONSIDERED IN THIS VERSION
  *
  * @package TAAS_Core
  */
@@ -211,16 +216,23 @@ function taas_match_course( TAAS_Course $course, array $course_apps, array $prof
  * Courses whose TA hours cannot be calculated (enrollment under 10, or lab_hours not 0, 1,
  * or 2) are skipped: they get no matches and are listed in skipped_courses instead.
  *
+ * With phd_only (the default), only PhD students are matched. Without it, PhD students are
+ * matched to every course first, then undergraduate and Masters students are matched to the
+ * hours left over, going through the courses in the same order again.
+ *
  * @param TAAS_Course[]          $courses  Courses to staff, which is ordered by admin's choice
  * @param TAAS_Application[]     $apps     Applications across all courses
  * @param TAAS_Student_Profile[] $profiles Profiles of the applicants
+ * @param bool                   $phd_only Match only PhD students. If false, a second round matches
+ *                                         undergraduate and Masters students after every PhD student
  * @return array{matches: array<int, array>, unfilled_hours: array<int, int>, students_with_hours_left: array<string, int>, skipped_courses: int[]}
  *         matches and unfilled_hours are keyed by course_id and leave out skipped courses; students_with_hours_left
- *         maps the UFID of each PhD student with hours not given to any course to those hours, in profile order;
+ *         maps the UFID of each student who could be matched (PhD students, plus undergraduate and Masters students
+ *         when phd_only is false) with hours not given to any course to those hours, in profile order;
  *         skipped_courses lists the course_id of skipped courses, in the order given
  * @throws RuntimeException If saving the recommendations fails.
  */
-function taas_run_matching( array $courses, array $apps, array $profiles ): array {
+function taas_run_matching( array $courses, array $apps, array $profiles, bool $phd_only = true ): array {
 	$profiles_by_ufid = array();
 
 	// Get student profiles accessed by student's UFID
@@ -228,18 +240,21 @@ function taas_run_matching( array $courses, array $apps, array $profiles ): arra
 		$profiles_by_ufid[ $profile->student_ufid ] = $profile;
 	}
 
-	$phd_apps_by_course = array();
+	$phd_apps_by_course     = array();
+	$non_phd_apps_by_course = array();
 
 	// Get course applications accessed by course's ID, split by whether the applicant is a PhD student
 	foreach ( $apps as $app ) {
-		$is_phd = TAAS_Enrollment_Status::Phd === ( $profiles_by_ufid[ $app->student_ufid ]->enrollment_status ?? null );
+		$status = $profiles_by_ufid[ $app->student_ufid ]->enrollment_status ?? null;
 
-		if ( $is_phd ) {
+		if ( TAAS_Enrollment_Status::Phd === $status ) {
 			$phd_apps_by_course[ $app->applied_course_id ][] = $app;
+		} elseif ( TAAS_Enrollment_Status::Undergraduate === $status || TAAS_Enrollment_Status::Masters === $status ) {
+			$non_phd_apps_by_course[ $app->applied_course_id ][] = $app;
 		}
 	}
 
-	$hours_left         = array(); // Student UFID => hours not yet assigned, shared across courses
+	$hours_left        = array(); // Student UFID => hours not yet assigned, shared across courses
 	$all_matches        = array();
 	$all_unfilled_hours = array();
 	$skipped_courses    = array();
@@ -258,7 +273,7 @@ function taas_run_matching( array $courses, array $apps, array $profiles ): arra
 		$all_unfilled_hours[ $course->course_id ] = $hours;
 	}
 
-	// PhD students, to the courses they applied to
+	// Round 1: PhD students, to the courses they applied to
 	foreach ( $courses as $course ) {
 		// Skipped course
 		if ( ! isset( $all_unfilled_hours[ $course->course_id ] ) ) {
@@ -272,6 +287,26 @@ function taas_run_matching( array $courses, array $apps, array $profiles ): arra
 			$hours_left,
 			$all_unfilled_hours[ $course->course_id ]
 		);
+	}
+
+	// Round 2, only when phd_only is false: undergraduate and Masters students, to the hours round 1 left.
+	// It starts after round 1 has gone through every course, so PhD students are always placed first
+	if ( ! $phd_only ) {
+		foreach ( $courses as $course ) {
+			// Skipped course
+			if ( ! isset( $all_unfilled_hours[ $course->course_id ] ) ) {
+				continue;
+			}
+
+			// Round 1 only matched PhD students, so this only adds new keys after round 1's matches
+			$all_matches[ $course->course_id ] += taas_match_course(
+				$course,
+				$non_phd_apps_by_course[ $course->course_id ] ?? array(), // If a course has no apps, use an empty array
+				$profiles_by_ufid,
+				$hours_left,
+				$all_unfilled_hours[ $course->course_id ]
+			);
+		}
 	}
 
 	// Save the matches, replacing the previous run's
@@ -291,12 +326,19 @@ function taas_run_matching( array $courses, array $apps, array $profiles ): arra
 
 	( new TAAS_Match_Recommendation_Repository() )->replace_all( $recommendations );
 
-	// PhD students with hours not given to any course, including students never matched
+	// Students who could be matched with hours not given to any course, including students never matched
 	$students_with_hours_left = array();
 
 	foreach ( $profiles as $profile ) {
-		// Only PhD students are matched in this version
-		if ( TAAS_Enrollment_Status::Phd !== $profile->enrollment_status ) {
+		$status     = $profile->enrollment_status;
+		$is_phd     = TAAS_Enrollment_Status::Phd === $status;
+		$is_non_phd = TAAS_Enrollment_Status::Undergraduate === $status || TAAS_Enrollment_Status::Masters === $status;
+
+		// Only report students this run could have matched: PhD students always,
+		// undergraduate and Masters students only when round 2 ran
+		$was_considered = $is_phd || ( ! $phd_only && $is_non_phd );
+
+		if ( ! $was_considered ) {
 			continue;
 		}
 

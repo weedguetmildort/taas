@@ -8,13 +8,16 @@ The matching algorithm proposes which students should TA which courses in a term
 
 The results are **recommendations only**. Each run replaces everything in the `match_recommendations` table with its own picks and writes nothing else. No application's `match_status` or `assigned_hours` changes, and no offers go out. The admin reviews the recommendations and makes the real matches with `PATCH /applications/{application_id}` (see [admin.md](../api/admin.md#matching)).
 
-**Only PhD students are matched in this version.** Applications from Masters and undergraduate students are ignored.
+**Which students are matched depends on `$phd_only`** (defaults to `true`):
 
-The entry point is `taas_run_matching( $courses, $apps, $profiles )`. It is called from:
+- `true`: only PhD students are matched. Applications from Masters and undergraduate students are ignored.
+- `false`: matching runs in two rounds. Round 1 matches PhD students to every course, exactly as with `true`. Round 2 then goes through the courses again and matches undergraduate and Masters students to the hours round 1 left unfilled. Every PhD student is placed before any undergraduate or Masters student is considered.
+
+The entry point is `taas_run_matching( $courses, $apps, $profiles, $phd_only = true )`. It is called from:
 
 | Caller | Where |
 | --- | --- |
-| `POST /wp-json/taas/v1/matching/run` (admin only) | [`class-taas-rest-matching-controller.php`](../../htdocs/wp-content/plugins/taas-core/includes/rest/class-taas-rest-matching-controller.php) `run()`. See [admin.md](../api/admin.md#post-run-the-matching-algorithm). |
+| `POST /wp-json/taas/v1/matching/run` (admin only) | [`class-taas-rest-matching-controller.php`](../../htdocs/wp-content/plugins/taas-core/includes/rest/class-taas-rest-matching-controller.php) `run()`. See [admin.md](../api/admin.md#post-run-the-matching-algorithm).
 
 The same file also holds `taas_calc_weekly_hours()`, the formula for a course's total TA hours. Course ingest and the course REST controller use it to fill in `courses.weekly_hours`.
 
@@ -26,7 +29,8 @@ If any of these stops being true, the algorithm needs to change.
 
 - Every application passed in has already been approved by HR.
 - Every PhD student applies to every course. Tier 6 (`applied`) is therefore the catch-all for unplaced PhD students, and there is no separate pass over PhD students who didn't apply.
-- Courses are processed in the order given, so earlier courses get first pick of the students.
+- Undergraduate and Masters students only apply to the courses they choose. In round 2, tier 6 only reaches the students who applied to that course.
+- Courses are processed in the order given, so earlier courses get first pick of the students in each round.
 - Matches can be partial. A student's hours can be split across several courses, and a course can be filled by several students.
 - The admin has the final say and can change anything the algorithm proposes.
 
@@ -35,7 +39,7 @@ If any of these stops being true, the algorithm needs to change.
 The file has four functions. Each one calls the next.
 
 ```
-taas_run_matching()          every course in the term, saves the results
+taas_run_matching()          every course in the term, one or two rounds, saves the results
  └─ taas_match_course()      one course, tiers 1–6
      └─ taas_match_candidate()   one student for one course
 taas_calc_weekly_hours()     TA hours a course needs
@@ -55,16 +59,22 @@ The result is rounded to the nearest multiple of 5. For example, 100 students wi
 
 It returns `null` if enrollment is under 10, or if `lab_hours` isn't 0, 1 or 2. To change the formula, edit the `match` and the rounding in this function.
 
-### 2. Set up: `taas_run_matching( $courses, $apps, $profiles )`
+### 2. Set up: `taas_run_matching( $courses, $apps, $profiles, $phd_only = true )`
 
 1. Keys the profiles by `student_ufid`.
-2. Groups the applications by `applied_course_id`, keeping only those whose applicant's profile has `enrollment_status` = PhD.
+2. Groups the applications by `applied_course_id`, in two sets: PhD applicants, and undergraduate and Masters applicants. The second set is only used when `$phd_only` is `false`.
 3. Calculates each course's hours with `taas_calc_weekly_hours()`. A course that returns `null` is **skipped**: it gets no matches, is left out of `matches` and `unfilled_hours`, and is listed in `skipped_courses`. Its applicants stay free for the other courses.
-4. Starts an empty `$hours_left` map (student UFID → hours not yet given out). It is shared across every course, so hours a student gives to one course can't be given to another. A student missing from the map still has their full `available_hours`.
+4. Starts an empty `$hours_left` map (student UFID → hours not yet given out). It is shared across every course and both rounds, so hours a student gives to one course can't be given to another. A student missing from the map still has their full `available_hours`.
 
-### 3. Each course: `taas_match_course()`
+### 3. Each round
 
-For each course in order, the course's applications are run through six tiers. Each tier is a filtered (and for tiers 1–2, sorted) list of the course's applicants, and each applicant in it is offered to `taas_match_candidate()`. A tier stops as soon as the course is full.
+Round 1 goes through every course in order with the PhD applications. If `$phd_only` is `false`, round 2 then goes through every course in the same order with the undergraduate and Masters applications, starting from each course's hours left after round 1. A course round 1 filled gets nothing in round 2.
+
+Round 2's matches are added after round 1's, so each course's matches list its PhD students first.
+
+### 4. Each course: `taas_match_course()`
+
+For each course in order, the course's applications for the current round are run through six tiers. Each tier is a filtered (and for tiers 1–2, sorted) list of the course's applicants, and each applicant in it is offered to `taas_match_candidate()`. A tier stops as soon as the course is full.
 
 | Tier | Who | Order within the tier | `reason` saved |
 | --- | --- | --- | --- |
@@ -81,7 +91,7 @@ A student is matched to a course **at most once**, under the first tier that rea
 
 "Application order" is the order of `$apps`.
 
-### 4. Each student: `taas_match_candidate()`
+### 5. Each student: `taas_match_candidate()`
 
 1. If the course has no hours left, returns `null`.
 2. Looks up the student's hours left: from `$hours_left` if they've been matched already, otherwise their profile's `available_hours`. If that is `null` or 0, returns `null`.
@@ -89,7 +99,7 @@ A student is matched to a course **at most once**, under the first tier that rea
 
 So a student with 20 hours and a course needing 10 gives 10 and keeps 10 for a later course. A course needing 20 and a student with 10 takes all 10 and keeps looking.
 
-### 5. Save and return
+### 6. Save and return
 
 All matches are turned into `TAAS_Match_Recommendation` objects and saved with `TAAS_Match_Recommendation_Repository::replace_all()`. In one transaction, it deletes **every** row in `match_recommendations` (including other terms') and inserts the new ones, in the order they were made. If saving fails, the transaction rolls back, the previous recommendations stay, and `RuntimeException` is thrown.
 
@@ -103,12 +113,12 @@ array(
 		),
 	),
 	'unfilled_hours'           => array( 12 => 0 ),     // course_id => hours still needed
-	'students_with_hours_left' => array( '87654321' => 15 ), // PhD students with unused hours, in profile order
+	'students_with_hours_left' => array( '87654321' => 15 ), // matchable students with unused hours, in profile order
 	'skipped_courses'          => array( 14 ),          // course_ids whose hours couldn't be calculated
 )
 ```
 
-`students_with_hours_left` includes PhD students who were never matched at all. Students who aren't PhD students never appear in it.
+`students_with_hours_left` lists every student who could have been matched and still has hours, including students who were never matched at all. With `$phd_only` = `true` that is PhD students only; with `false` it also includes undergraduate and Masters students. 
 
 **UFID keys:** `matches` and `students_with_hours_left` are keyed by UFID, but PHP turns an all-digit key like `'12345678'` into an int. When you need the UFID as a string, read `student_ufid` from the value.
 
@@ -137,7 +147,7 @@ composer test                               # the whole suite, as CI runs it
 composer lint                               # PHPCS, also run in CI
 ```
 
-If you change the tiers, the hours formula or the result shape, add or update a test here.
+If you change the tiers, the rounds, the hours formula or the result shape, add or update a test here.
 
 ### Manual test through the REST API
 
